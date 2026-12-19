@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shuttle Pro - Order History</title>
+    <title>Shuttle Pro - Order Status &amp; History</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="styling.css">
@@ -19,23 +19,43 @@
         <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
             <div class="flex items-center space-x-2">
                 <span class="text-2xl">📋</span>
-                <h1 class="text-xl font-bold tracking-wide text-emerald-400">Order History</h1>
+                <h1 class="text-xl font-bold tracking-wide text-emerald-400">Order Status &amp; History</h1>
             </div>
-            <a href="index.html" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-full text-slate-200 font-medium transition flex items-center space-x-1">
-                <span>←</span>
-                <span>Back to Store</span>
-            </a>
+            <div class="flex items-center gap-2">
+                <a href="management.html"
+                    class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-full text-slate-200 font-medium transition">
+                    Stakeholder Portal
+                </a>
+                <a href="index.html"
+                    class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-full text-slate-200 font-medium transition flex items-center space-x-1">
+                    <span>←</span>
+                    <span>Back to Store</span>
+                </a>
+            </div>
         </div>
     </header>
 
     <!-- Main Container -->
-    <main class="max-w-4xl mx-auto px-4 py-6 space-y-4">
-        <div class="flex justify-between items-center">
-            <h2 class="text-lg font-semibold text-slate-200">Submitted Orders</h2>
-            <button onclick="clearOrders()" class="text-xs text-rose-400 hover:text-rose-300 bg-rose-950/40 hover:bg-rose-900/40 border border-rose-800/60 px-3 py-1 rounded-lg transition">
-                Clear History
-            </button>
-        </div>
+    <main class="max-w-4xl mx-auto px-4 py-6 space-y-5">
+
+        <!-- Lookup Bar (URL ?order= or localStorage last_order_id) -->
+        <section class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3 shadow-sm">
+            <form id="lookupForm" class="flex flex-col sm:flex-row gap-2.5">
+                <input type="text" id="orderLookupInput" placeholder="Enter Order ID (e.g. wwD2kXf0PvZVHRSsPsxD)"
+                    class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <button type="submit"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+                    Track Order
+                </button>
+                <button type="button" id="clearHistoryBtn"
+                    class="text-xs text-rose-400 hover:text-rose-300 bg-rose-950/40 hover:bg-rose-900/40 border border-rose-800/60 px-3 py-2.5 rounded-xl transition">
+                    Clear Local Cache
+                </button>
+            </form>
+            <p id="privacyNotice" class="text-[11px] text-slate-400">
+                Order reads are locked to signed-in stakeholders in Firestore. Buyers see their saved receipt and transfer reference here, and can check live status via stakeholder confirmation.
+            </p>
+        </section>
 
         <!-- Orders Container -->
         <div id="ordersList" class="space-y-4">
@@ -43,19 +63,177 @@
         </div>
     </main>
 
-    <!-- JavaScript Logic -->
-    <script>
-        function loadOrders() {
-            const container = document.getElementById('ordersList');
-            // Fetching orders from localStorage (you'll need to save them here on checkout)
-            const orders = JSON.parse(localStorage.getItem('shuttle_orders') || '[]');
+    <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-            if (orders.length === 0) {
+        // Align with your firebase-orders.js / management.html config
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "shuttle-store.firebaseapp.com",
+            projectId: "shuttle-store",
+            storageBucket: "shuttle-store.firebasestorage.app",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        function getQueryOrderId() {
+            const params = new URLSearchParams(window.location.search);
+            return (params.get("order") || "").trim();
+        }
+
+        function getLocalOrders() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem("shuttle_orders") || "[]");
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function statusBadge(status) {
+            const s = (status || "pending").toLowerCase();
+            if (s === "paid") {
+                return `<span class="text-[11px] font-semibold bg-emerald-900/70 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded">PAID</span>`;
+            }
+            if (s === "cancelled") {
+                return `<span class="text-[11px] font-semibold bg-rose-900/70 text-rose-300 border border-rose-700 px-2 py-0.5 rounded">CANCELLED</span>`;
+            }
+            return `<span class="text-[11px] font-semibold bg-amber-900/70 text-amber-300 border border-amber-700 px-2 py-0.5 rounded">PENDING VERIFICATION</span>`;
+        }
+
+        function formatItems(items) {
+            if (!Array.isArray(items) || items.length === 0) return ["No item details cached"];
+            return items.map(item => {
+                if (typeof item === "string") return item;
+                const qty = item.qty || 1;
+                const name = item.name || item.id || "Item";
+                const price = typeof item.price === "number" ? ` (RM${item.price.toFixed(2)})` : "";
+                return `${qty}x ${name}${price}`;
+            });
+        }
+
+        function renderOrderCard(order, sourceLabel, isFirestoreDoc = false) {
+            const orderId = order.id || order.orderId || "LOCAL-RECEIPT";
+            const customerName = order.customerName || order.name || "Customer";
+            const phone = order.phone || "-";
+            const referral = order.referralCode || order.refCode || "DIRECT";
+            const total = Number(order.totalPrice || 0).toFixed(2);
+            const dateStr = order.dateISO || order.date || "-";
+            const payment = order.paymentOption || order.payment || "-";
+            const category = order.paymentCategory ? ` (${String(order.paymentCategory).toUpperCase()})` : "";
+            const fulfillment = order.fulfillmentDetail
+                ? `${order.fulfillment || "-"} — ${order.fulfillmentDetail}`
+                : (order.fulfillment || "-");
+            const items = formatItems(order.items);
+
+            return `
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-3 shadow-sm">
+                    <div class="flex flex-wrap justify-between items-start gap-2 border-b border-slate-700/60 pb-3">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-semibold bg-slate-900 text-emerald-300 border border-slate-700 px-2 py-0.5 rounded">${orderId}</span>
+                                ${isFirestoreDoc ? statusBadge(order.paymentStatus) : `<span class="text-[11px] font-semibold bg-amber-900/60 text-amber-300 border border-amber-700 px-2 py-0.5 rounded">AWAITING VERIFICATION</span>`}
+                                <span class="text-[11px] text-slate-400">${sourceLabel}</span>
+                            </div>
+                            <h3 class="font-bold text-base text-white mt-1.5">${customerName}</h3>
+                            <p class="text-xs text-slate-400">Phone: ${phone} | Referral: ${referral}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-emerald-400 font-bold text-lg">RM${total}</span>
+                            <p class="text-[11px] text-slate-400">${dateStr}</p>
+                        </div>
+                    </div>
+
+                    <div class="text-xs space-y-1 text-slate-300">
+                        <p class="font-semibold text-slate-400">Items:</p>
+                        <ul class="list-disc list-inside space-y-0.5 text-slate-300 pl-1">
+                            ${items.map(item => `<li>${item}</li>`).join("")}
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 text-xs text-amber-200">
+                        <strong>Transfer Reference:</strong> <code class="select-all">${orderId} - ${customerName}</code>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-700/60 text-xs">
+                        <span class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">🚚 ${fulfillment}</span>
+                        <span class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">💳 ${payment}${category}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function loadOrdersView() {
+            const container = document.getElementById("ordersList");
+            const queryId = getQueryOrderId();
+            const lastOrderId = (localStorage.getItem("last_order_id") || "").trim();
+            const activeId = queryId || lastOrderId;
+
+            const input = document.getElementById("orderLookupInput");
+            if (activeId && document.activeElement !== input) {
+                input.value = activeId;
+            }
+
+            const cards = [];
+
+            // 1. If a stakeholder is signed in and an ID is provided, read live Firestore status
+            if (activeId && currentUser && !firebaseConfig.apiKey.startsWith("YOUR_")) {
+                try {
+                    const snap = await getDoc(doc(db, "orders", activeId));
+                    if (snap.exists()) {
+                        cards.push(renderOrderCard({ id: snap.id, ...snap.data() }, "Live Firestore", true));
+                    }
+                } catch (err) {
+                    console.warn("Firestore lookup skipped:", err.code || err.message);
+                }
+            }
+
+            // 2. Fallback receipt card for activeId (when unauthenticated or no local history entry)
+            const localOrders = getLocalOrders();
+            const matchedLocal = localOrders.find(o => (o.id || o.orderId) === activeId);
+
+            if (activeId && cards.length === 0) {
+                if (matchedLocal) {
+                    cards.push(renderOrderCard(matchedLocal, "Local Receipt", false));
+                } else {
+                    cards.push(`
+                        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 space-y-2 shadow-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono text-xs font-semibold bg-slate-900 text-emerald-300 px-2.5 py-1 rounded">${activeId}</span>
+                                ${statusBadge("pending")}
+                            </div>
+                            <p class="text-sm font-semibold text-white pt-1">Order saved — awaiting stakeholder payment check</p>
+                            <p class="text-xs text-slate-400">
+                                Use transfer reference <code class="text-amber-300 select-all">${activeId}</code> when paying via DuitNow QR or bank transfer.
+                                Public reads on <code class="text-slate-300">orders</code> are disabled to protect buyer details.
+                            </p>
+                        </div>
+                    `);
+                }
+            }
+
+            // 3. Any additional local orders (if you ever cache them)
+            localOrders.forEach((order, idx) => {
+                const oid = order.id || order.orderId || `LOCAL-${idx + 1}`;
+                if (oid !== activeId) {
+                    cards.push(renderOrderCard(order, "Local Receipt", false));
+                }
+            });
+
+            if (cards.length === 0) {
                 container.innerHTML = `
                     <div class="bg-slate-800 border border-slate-700 rounded-2xl p-10 text-center space-y-3">
                         <div class="text-4xl">🛒</div>
-                        <h3 class="text-base font-bold text-white">No orders found</h3>
-                        <p class="text-xs text-slate-400">Orders placed from the store will appear here.</p>
+                        <h3 class="text-base font-bold text-white">No order ID found</h3>
+                        <p class="text-xs text-slate-400">Place an order in the store or paste your Order ID above to view its reference.</p>
                         <div>
                             <a href="index.html" class="inline-block mt-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
                                 Start Shopping
@@ -66,42 +244,41 @@
                 return;
             }
 
-            container.innerHTML = orders.map((order, index) => `
-                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-3 shadow-sm">
-                    <div class="flex justify-between items-start border-b border-slate-700/60 pb-3">
-                        <div>
-                            <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">Order #${orders.length - index}</span>
-                            <h3 class="font-bold text-base text-white mt-1">${order.name}</h3>
-                            <p class="text-xs text-slate-400">Phone: ${order.phone} | Referral: ${order.refCode || 'None'}</p>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-emerald-400 font-bold text-lg">RM${order.totalPrice.toFixed(2)}</span>
-                            <p class="text-[11px] text-slate-400">${order.date}</p>
-                        </div>
-                    </div>
-                    <div class="text-xs space-y-1 text-slate-300">
-                        <p class="font-semibold text-slate-400">Items:</p>
-                        <ul class="list-disc list-inside space-y-0.5 text-slate-300 pl-1">
-                            ${order.items.map(item => `<li>${item}</li>`).join('')}
-                        </ul>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-700/60 text-xs">
-                        <span class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">🚚 ${order.fulfillment}</span>
-                        <span class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">💳 ${order.payment}</span>
-                    </div>
-                </div>
-            `).join('');
+            container.innerHTML = cards.join("");
         }
 
-        function clearOrders() {
-            if (confirm('Are you sure you want to clear all order history?')) {
-                localStorage.removeItem('shuttle_orders');
-                loadOrders();
+        document.getElementById("lookupForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const id = document.getElementById("orderLookupInput").value.trim();
+            if (id) {
+                localStorage.setItem("last_order_id", id);
+                const url = new URL(window.location.href);
+                url.searchParams.set("order", id);
+                window.history.replaceState({}, "", url.toString());
             }
-        }
+            loadOrdersView();
+        });
 
-        // Load orders on page load
-        window.addEventListener('DOMContentLoaded', loadOrders);
+        document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+            if (confirm("Clear cached order ID and local order history on this device?")) {
+                localStorage.removeItem("shuttle_orders");
+                localStorage.removeItem("last_order_id");
+                document.getElementById("orderLookupInput").value = "";
+                const url = new URL(window.location.href);
+                url.searchParams.delete("order");
+                window.history.replaceState({}, "", url.toString());
+                loadOrdersView();
+            }
+        });
+
+        if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                loadOrdersView();
+            });
+        } else {
+            window.addEventListener("DOMContentLoaded", loadOrdersView);
+        }
     </script>
 </body>
 </html>

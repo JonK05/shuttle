@@ -16,17 +16,6 @@
             font-family: 'Inter', sans-serif;
         }
 
-        .custom-gradient {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        }
-
-        .hero-pattern {
-            background-color: #1e293b;
-            background-image: radial-gradient(#334155 1px, transparent 1px);
-            background-size: 24px 24px;
-        }
-
-        /* Ensures images fit nicely within the card containers */
         .product-image {
             width: 100%;
             height: 100%;
@@ -55,7 +44,6 @@
                 <h1 class="text-xl font-bold tracking-wide text-emerald-400">Shuttle Store</h1>
             </div>
             <div class="flex items-center space-x-2">
-                <!-- View Orders Button -->
                 <a href="orders.html"
                     class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-full text-slate-200 font-medium transition flex items-center space-x-1.5">
                     <span>📋</span>
@@ -91,18 +79,17 @@
                                 class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">P01</span>
                         </div>
                         <p class="text-slate-400 text-xs line-clamp-2 mb-3">High-end, full-cork Grade A Goose Feather
-                            Shaft with
-                            Durable, Stable Flight for Professional Club Training and Tournament Play.
+                            Shaft with Durable, Stable Flight for Professional Club Training and Tournament Play.
                         </p>
                     </div>
                     <div class="flex items-center justify-between pt-2 border-t border-slate-700/60 mt-auto">
                         <span class="text-emerald-400 font-bold text-lg">RM126.00</span>
                         <div onclick="event.stopPropagation()"
                             class="flex items-center space-x-2 bg-slate-900 rounded-lg p-1 border border-slate-700">
-                            <button onclick="updateQty('P01', -1)"
+                            <button type="button" onclick="updateQty('P01', -1)"
                                 class="w-7 h-7 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
                             <span id="qty-P01" class="w-6 text-center text-sm font-semibold">0</span>
-                            <button onclick="updateQty('P01', 1)"
+                            <button type="button" onclick="updateQty('P01', 1)"
                                 class="w-7 h-7 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
                         </div>
                     </div>
@@ -128,10 +115,10 @@
                         <span class="text-emerald-400 font-bold text-lg">RM118.00</span>
                         <div onclick="event.stopPropagation()"
                             class="flex items-center space-x-2 bg-slate-900 rounded-lg p-1 border border-slate-700">
-                            <button onclick="updateQty('P02', -1)"
+                            <button type="button" onclick="updateQty('P02', -1)"
                                 class="w-7 h-7 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
                             <span id="qty-P02" class="w-6 text-center text-sm font-semibold">0</span>
-                            <button onclick="updateQty('P02', 1)"
+                            <button type="button" onclick="updateQty('P02', 1)"
                                 class="w-7 h-7 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
                         </div>
                     </div>
@@ -163,24 +150,22 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-2">Delivery Type</label>
                     <div class="grid grid-cols-2 gap-3">
-                        <!-- Dropoff Point Option -->
                         <label
                             class="relative flex items-center justify-between p-3 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-950/30">
                             <div class="flex items-center space-x-2.5">
                                 <input type="radio" name="custFulfillment" value="Dropoff Point" required
-                                    onchange="toggleFulfillmentFields()"
+                                    onchange="toggleFulfillmentFields(), calculateTotal()"
                                     class="text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-slate-700">
                                 <span class="text-sm font-medium text-white">Dropoff Point</span>
                             </div>
                             <span class="text-base">📍</span>
                         </label>
 
-                        <!-- Door Delivery Option -->
                         <label
                             class="relative flex items-center justify-between p-3 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-950/30">
                             <div class="flex items-center space-x-2.5">
                                 <input type="radio" name="custFulfillment" value="Door Delivery" required
-                                    onchange="toggleAddressField(), calculateTotal()"
+                                    onchange="toggleFulfillmentFields(), calculateTotal()"
                                     class="text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-slate-700">
                                 <span class="text-sm font-medium text-white">Door Delivery</span>
                             </div>
@@ -189,9 +174,8 @@
                     </div>
                 </div>
 
-                <!-- Dropoff Location Container (Shows only for Dropoff Point) -->
+                <!-- Dropoff Location Container -->
                 <div id="dropoffContainer" class="hidden space-y-3 mt-3">
-                    <!-- City Selection Div -->
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">Select City <span
                                 class="text-rose-400">*</span></label>
@@ -204,16 +188,14 @@
                         </select>
                     </div>
 
-                    <!-- Specific Dropoff Point Radio Group Container (Hidden until city is selected) -->
                     <div id="pointContainer" class="hidden space-y-2">
                         <label class="block text-xs font-medium text-slate-300 mb-1">Select Dropoff Point <span
                                 class="text-rose-400">*</span></label>
-                        <div id="dropoffPointsList" class="space-y-2">
-                            <!-- Dynamically populated radio buttons will appear here -->
-                        </div>
+                        <div id="dropoffPointsList" class="space-y-2"></div>
                     </div>
                 </div>
-                <!--Fill in delivery address -->
+
+                <!-- Delivery Address Container -->
                 <div id="addressContainer" class="hidden mt-3">
                     <label class="block text-xs font-medium text-slate-300 mb-1">Delivery Address <span
                             class="text-rose-400">*</span></label>
@@ -221,78 +203,73 @@
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 resize-none"></textarea>
                 </div>
 
-                <!-- Custom Interactive Payment Option Selector with Images -->
+                <!-- Payment Option Selector -->
                 <div class="relative">
                     <label class="block text-xs font-medium text-slate-300 mb-1">Payment Option</label>
                     <input type="hidden" id="custPayment" required>
+                    <input type="hidden" id="custPaymentCategory" value="bank">
 
-                    <!-- Dropdown Trigger Button -->
                     <div id="paymentDropdownBtn" onclick="togglePaymentDropdown()"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-400 flex items-center justify-between cursor-pointer hover:border-emerald-500 transition">
                         <span id="selectedPaymentText">Select payment option</span>
                         <span class="text-xs">▼</span>
                     </div>
 
-                    <!-- Dropdown Options List Box -->
                     <div id="paymentDropdownList"
                         class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl z-40 max-h-60 overflow-y-auto divide-y divide-slate-800">
-
-                        <!-- Header: Online Banking -->
                         <div
                             class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-950 uppercase tracking-wider">
-                            Online Banking / DuitNow</div>
-
-                        <div onclick="selectPayment('Maybank2u', 'Maybank (Online Banking / DuitNow)', 'maybank.png')"
+                            QR</div>
+                        <div onclick="selectPayment('DuitNow QR', 'DuitNow QR', 'duitnow.png', 'qr')"
                             class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/maybank.png" alt="Maybank"
+                            <img src="image/duitnow.png" alt="DuitNow QR"
                                 class="w-6 h-6 object-contain rounded bg-white p-0.5"
                                 onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">Maybank2u</span>
+                            <span class="text-sm text-white">DuitNow QR</span>
                         </div>
-                        <div onclick="selectPayment('CIMB Clicks', 'CIMB Bank (Online Banking / DuitNow)', 'cimb.png')"
-                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/cimb.png" alt="CIMB" class="w-6 h-6 object-contain rounded bg-white p-0.5"
-                                onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">CIMB Clicks</span>
-                        </div>
-                        <div onclick="selectPayment('Public Bank (PBe)', 'Public Bank (Online Banking / DuitNow)', 'publicbank.png')"
-                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/publicbank.png" alt="Public Bank"
-                                class="w-6 h-6 object-contain rounded bg-white p-0.5"
-                                onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">Public Bank (PBe)</span>
-                        </div>
-                        <div onclick="selectPayment('RHB Now', 'RHB Bank (Online Banking / DuitNow)', 'rhb.png')"
-                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/rhb.png" alt="RHB" class="w-6 h-6 object-contain rounded bg-white p-0.5"
-                                onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">RHB Now</span>
-                        </div>
-                        <div onclick="selectPayment('Hong Leong Connect', 'Hong Leong Bank (Online Banking / DuitNow)', 'hongleong.png')"
-                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/hongleong.png" alt="Hong Leong"
-                                class="w-6 h-6 object-contain rounded bg-white p-0.5"
-                                onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">Hong Leong Connect</span>
-                        </div>
-
-                        <!-- Header: E-Wallet -->
-                        <div
-                            class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-950 uppercase tracking-wider">
-                            E-Wallet</div>
-                        <div onclick="selectPayment('Touch \'n Go eWallet', 'Touch \'n Go eWallet', 'tng.png')"
+                        <div onclick="selectPayment('Touch \'n Go eWallet QR', 'TNG eWallet QR', 'tng.png', 'qr')"
                             class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
                             <img src="image/tng.png" alt="TnG eWallet"
                                 class="w-6 h-6 object-contain rounded bg-white p-0.5"
                                 onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">Touch 'n Go eWallet</span>
+                            <span class="text-sm text-white">Touch 'n Go eWallet QR</span>
                         </div>
-                        <div onclick="selectPayment('DuitNow', 'DuitNow', 'duitnow.png')"
+
+                        <div
+                            class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 bg-slate-950 uppercase tracking-wider">
+                            Bank</div>
+                        <div onclick="selectPayment('Maybank', 'Bank - Maybank', 'maybank.png', 'bank')"
                             class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
-                            <img src="image/duitnow.png" alt="DuitNow"
+                            <img src="image/maybank.png" alt="Maybank"
                                 class="w-6 h-6 object-contain rounded bg-white p-0.5"
                                 onerror="this.src='https://via.placeholder.com/24'">
-                            <span class="text-sm text-white">DuitNow</span>
+                            <span class="text-sm text-white">Maybank</span>
+                        </div>
+                        <div onclick="selectPayment('CIMB Bank', 'Bank - CIMB', 'cimb.png', 'bank')"
+                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
+                            <img src="image/cimb.png" alt="CIMB" class="w-6 h-6 object-contain rounded bg-white p-0.5"
+                                onerror="this.src='https://via.placeholder.com/24'">
+                            <span class="text-sm text-white">CIMB Bank</span>
+                        </div>
+                        <div onclick="selectPayment('Public Bank', 'Bank - Public Bank', 'publicbank.png', 'bank')"
+                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
+                            <img src="image/publicbank.png" alt="Public Bank"
+                                class="w-6 h-6 object-contain rounded bg-white p-0.5"
+                                onerror="this.src='https://via.placeholder.com/24'">
+                            <span class="text-sm text-white">Public Bank</span>
+                        </div>
+                        <div onclick="selectPayment('RHB Bank', 'Bank - RHB', 'rhb.png', 'bank')"
+                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
+                            <img src="image/rhb.png" alt="RHB" class="w-6 h-6 object-contain rounded bg-white p-0.5"
+                                onerror="this.src='https://via.placeholder.com/24'">
+                            <span class="text-sm text-white">RHB Bank</span>
+                        </div>
+                        <div onclick="selectPayment('Hong Leong Bank', 'Bank - Hong Leong', 'hongleong.png', 'bank')"
+                            class="flex items-center space-x-3 px-3 py-2.5 hover:bg-slate-800 cursor-pointer transition">
+                            <img src="image/hongleong.png" alt="Hong Leong"
+                                class="w-6 h-6 object-contain rounded bg-white p-0.5"
+                                onerror="this.src='https://via.placeholder.com/24'">
+                            <span class="text-sm text-white">Hong Leong Bank</span>
                         </div>
                     </div>
                 </div>
@@ -308,9 +285,9 @@
                 <p class="text-xs text-slate-400">Total Amount</p>
                 <p id="totalPrice" class="text-xl font-bold text-emerald-400">RM0.00</p>
             </div>
-            <button onclick="triggerCheckout()"
-                class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-6 py-3 rounded-xl text-sm transition shadow-lg active:scale-95">
-                Place Order
+            <button id="checkoutBtn" type="button" onclick="triggerCheckout()"
+                class="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white font-semibold px-6 py-3 rounded-xl text-sm transition shadow-lg active:scale-95">
+                Place Order &amp; Pay
             </button>
         </div>
     </div>
@@ -321,101 +298,160 @@
         onclick="closeProductModal()">
         <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6 relative space-y-4 shadow-2xl"
             onclick="event.stopPropagation()">
-            <button onclick="closeProductModal()"
+            <button type="button" onclick="closeProductModal()"
                 class="sticky top-0 float-right text-slate-400 hover:text-white bg-slate-700/80 hover:bg-slate-700 w-8 h-8 rounded-full flex items-center justify-center font-bold transition z-10">✕</button>
+            <div id="modalContent" class="space-y-4 clear-both"></div>
+        </div>
+    </div>
 
-            <div id="modalContent" class="space-y-4 clear-both">
-                <!-- Dynamically populated -->
+    <!-- Manual Payment Modal -->
+    <div id="successModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 relative shadow-xl">
+            <button type="button" onclick="closeSuccessModal()" aria-label="Close transaction modal"
+                class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-lg leading-none transition">
+                &times;
+            </button>
+
+            <h3 id="successModalTitle" class="text-lg font-bold text-emerald-400 pr-8">Payment Instructions</h3>
+            <div id="successMessage" class="text-sm text-slate-200"></div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeSuccessModal()"
+                    class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold px-4 py-2 rounded-xl transition">
+                    Cancel / Close
+                </button>
+                <a id="ordersRedirectLink" href="orders.html"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+                    View Order
+                </a>
             </div>
         </div>
     </div>
-
-    <!-- Order Confirmation Modal -->
-    <div id="successModal"
-        class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div
-            class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
-            <div
-                class="w-14 h-14 bg-emerald-900/60 border border-emerald-500 text-emerald-400 rounded-full flex items-center justify-center mx-auto text-2xl">
-                ✓</div>
-            <h3 class="text-xl font-bold text-white">Order Successful!</h3>
-            <p id="successMessage" class="text-sm text-slate-300 leading-relaxed"></p>
-            <button onclick="closeSuccessModal()"
-                class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl text-sm transition">
-                Done
-            </button>
-        </div>
-    </div>
-
-    <!-- Include Config File -->
+    <!-- Optional Config File -->
     <script src="config.js"></script>
-    <!-- JavaScript Logic -->
+
+    <!-- UI Helpers (non-module so inline handlers always work) -->
     <script>
+        const MANUAL_PAYMENT = {
+            qrImage: 'image/duitnow-qr.png',
+            accountName: 'PREMIUM SHUTTLE LTD CO',
+            bankDetails: 'Maybank / DuitNow (Update in index.html)'
+        };
+
         const products = {
             'P01': {
                 id: 'P01',
                 name: 'Y.Ying 100',
                 price: 126.00,
                 imgSrc: 'image/yying.png',
-                desc: 'High durability feather shuttlecock designed for professional tournament games and intensive training. Made with selected goose feathers for consistent flight trajectory and enhanced durability.',
-                specs: ['Material: Premium Goose Feather', 'Flight Stability: A', 'Durability: Professional Standard', 'Suitable for: Competitive tournaments & advanced play']
+                desc: 'High durability feather shuttlecock designed for professional tournament games and intensive training.',
+                specs: ['Material: Premium Goose Feather', 'Flight Stability: A', 'Durability: Professional Standard']
             },
             'P02': {
                 id: 'P02',
                 name: 'EAZZY Red',
                 price: 118.00,
                 imgSrc: 'image/rsl_classic.png',
-                desc: 'Grade A premium goose feathers offering good club training performance. Trusted by club players across Malaysia.',
-                specs: ['Material: Selected Goose Feather', 'Flight Stability: A-', 'Durability: High', 'Suitable for: Club training & friendly matches']
+                desc: 'Grade A premium goose feathers offering good club training performance.',
+                specs: ['Material: Selected Goose Feather', 'Flight Stability: A-', 'Durability: High']
             }
         };
 
-        const cart = { 'P01': 0, 'P02': 0 };
-
-        // Define available dropoff points per city
         const dropoffLocations = {
-            "Tawau": ["Smash Shuttle - No 5, Lot A5, Ground Floor, Kubota Sentral, Lorong Kubota Sentral 2, Jln Datuk Chong Thien Vun KM5, 91000 Tawau (Contact: 010-9007908, Mr. Chia)",
+            "Tawau": [
+                "Smash Shuttle - No 5, Lot A5, Ground Floor, Kubota Sentral, Lorong Kubota Sentral 2, Jln Datuk Chong Thien Vun KM5, 91000 Tawau (Contact: 010-9007908, Mr. Chia)",
                 "Tawau Fuji Park Recreation Club (Dewan Fuji Park) - TB3399, Jalan Sin Onn, Taman Fuji, Tawau, Sabah (Contact: 011-37283250, En. Azis)"
             ],
             "Kota Kinabalu": ["Suria Sabah", "Imago", "Centre Point"],
             "Sandakan": ["Buli Sim-Sim", "Fung Lim", "IJM Sandakan"]
         };
 
-        function updateQty(productId, change) {
+        const cart = { 'P01': 0, 'P02': 0 };
+
+        function computePricing() {
+            let subtotal = 0;
+            let totalItems = 0;
+            const lineItems = [];
+
+            for (const id in cart) {
+                const qty = cart[id];
+                if (qty > 0) {
+                    const lineTotal = qty * products[id].price;
+                    subtotal += lineTotal;
+                    totalItems += qty;
+                    lineItems.push({
+                        id,
+                        name: products[id].name,
+                        qty,
+                        unitPrice: products[id].price,
+                        price: lineTotal
+                    });
+                }
+            }
+
+            const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
+            const fulfillment = fulfillmentEl ? fulfillmentEl.value : '';
+            const deliveryFee = fulfillment === 'Door Delivery' ? 5.00 : 0;
+
+            const refCodeInput = document.getElementById('refCode').value.trim();
+            const validCodes = (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG.validReferralCodes))
+                ? CONFIG.validReferralCodes
+                : [];
+            const discountPerTube = (typeof CONFIG !== 'undefined' && typeof CONFIG.discountPerP02 === 'number')
+                ? CONFIG.discountPerP02
+                : 0;
+
+            const isRefValid = refCodeInput !== "" && validCodes.some(
+                code => code.toLowerCase() === refCodeInput.toLowerCase()
+            );
+            const discountAmount = isRefValid ? totalItems * discountPerTube : 0;
+            const totalPrice = Math.max(0, subtotal + deliveryFee - discountAmount);
+
+            return {
+                subtotal,
+                totalItems,
+                lineItems,
+                fulfillment,
+                deliveryFee,
+                refCodeInput,
+                isRefValid,
+                discountAmount,
+                totalPrice
+            };
+        }
+
+        window.updateQty = function (productId, change) {
             cart[productId] = Math.max(0, cart[productId] + change);
             document.getElementById(`qty-${productId}`).innerText = cart[productId];
             const modalQty = document.getElementById(`modal-qty-${productId}`);
             if (modalQty) modalQty.innerText = cart[productId];
-            calculateTotal();
-        }
+            window.calculateTotal();
+        };
 
-        function updateDropoffPoints() {
+        window.updateDropoffPoints = function () {
             const citySelect = document.getElementById('dropoffCity').value;
             const pointContainer = document.getElementById('pointContainer');
             const pointsList = document.getElementById('dropoffPointsList');
-
             pointsList.innerHTML = '';
 
             if (citySelect && dropoffLocations[citySelect]) {
                 pointContainer.classList.remove('hidden');
-                dropoffLocations[citySelect].forEach((point, index) => {
-                    const radioHtml = `
-                <label class="relative flex items-start p-3 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-950/30">
+                dropoffLocations[citySelect].forEach(point => {
+                    const label = document.createElement('label');
+                    label.className = 'relative flex items-start p-3 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-950/30';
+                    label.innerHTML = `
                     <div class="flex items-start space-x-2.5 w-full">
-                        <input type="radio" name="dropoffPointRadio" value="${point}" required
+                        <input type="radio" name="dropoffPointRadio" value="${point.replace(/"/g, '&quot;')}"
                             class="mt-0.5 text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-slate-700">
                         <span class="text-xs sm:text-sm font-medium text-white leading-relaxed">${point}</span>
-                    </div>
-                </label>
-            `;
-                    pointsList.insertAdjacentHTML('beforeend', radioHtml);
+                    </div>`;
+                    pointsList.appendChild(label);
                 });
             } else {
                 pointContainer.classList.add('hidden');
             }
-        }
+        };
 
-        function toggleFulfillmentFields() {
+        window.toggleFulfillmentFields = function () {
             const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
             const dropoffContainer = document.getElementById('dropoffContainer');
             const addressContainer = document.getElementById('addressContainer');
@@ -437,250 +473,186 @@
                 pointsList.innerHTML = '';
                 pointContainer.classList.add('hidden');
             }
-        }
+        };
 
-        function toggleAddressField() {
-            const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
-            const addressContainer = document.getElementById('addressContainer');
-            const addressInput = document.getElementById('custAddress');
-
-            if (fulfillmentEl && fulfillmentEl.value === 'Door Delivery') {
-                addressContainer.classList.remove('hidden');
-                addressInput.required = true; // Make address mandatory if Door Delivery is chosen
-            } else {
-                addressContainer.classList.add('hidden');
-                addressInput.required = false;
-                addressInput.value = ''; // Clear address if switched back to dropoff
-            }
-        }
-
-        function calculateTotal() {
-            let total = 0;
-            for (const id in cart) {
-                total += cart[id] * products[id].price;
-            }
-
-            // Check if Door Delivery is selected to add RM5 fee
-            const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
-            let deliveryFee = 0;
-            if (fulfillmentEl && fulfillmentEl.value === 'Door Delivery') {
-                deliveryFee = 5.00;
-                total += deliveryFee;
-            }
-
-            // Get referral code input
-            const refCodeInput = document.getElementById('refCode').value.trim();
-            let discount = 0;
-
-            // STRICT CHECK: Only apply discount if input is NOT empty AND matches a valid code
-            if (refCodeInput !== "" && typeof CONFIG !== 'undefined' && CONFIG.validReferralCodes) {
-                const isRefValid = CONFIG.validReferralCodes.some(
-                    code => code.toLowerCase() === refCodeInput.toLowerCase()
-                );
-
-                if (isRefValid) {
-                    let totalDiscountQty = cart['P01'] + cart['P02'];
-                    if (totalDiscountQty > 0) {
-                        discount = totalDiscountQty * CONFIG.discountPerP02;
-                        total -= discount;
-                    }
-                }
-            }
-
+        window.calculateTotal = function () {
+            const { deliveryFee, discountAmount, totalPrice } = computePricing();
             const totalPriceEl = document.getElementById('totalPrice');
-            let noticeText = [];
-            if (deliveryFee > 0) noticeText.push(`Incl. RM5.00 Delivery`);
-            if (discount > 0) noticeText.push(`RM${discount.toFixed(2)} Ref Discount`);
+            const noticeText = [];
+            if (deliveryFee > 0) noticeText.push('Incl. RM5.00 Delivery');
+            if (discountAmount > 0) noticeText.push(`RM${discountAmount.toFixed(2)} Ref Discount`);
 
-            if (noticeText.length > 0) {
-                totalPriceEl.innerHTML = `RM${total.toFixed(2)} <span class="text-xs text-emerald-400 font-normal">(${noticeText.join(' | ')})</span>`;
-            } else {
-                totalPriceEl.innerText = `RM${total.toFixed(2)}`;
-            }
-        }
-        // Custom Dropdown Toggle & Selection Logic
-        function togglePaymentDropdown() {
-            const list = document.getElementById('paymentDropdownList');
-            list.classList.toggle('hidden');
-        }
+            totalPriceEl.innerHTML = noticeText.length > 0
+                ? `RM${totalPrice.toFixed(2)} <span class="text-xs text-emerald-400 font-normal">(${noticeText.join(' | ')})</span>`
+                : `RM${totalPrice.toFixed(2)}`;
+        };
 
-        function selectPayment(displayName, formValue, imgSrc) {
+        window.togglePaymentDropdown = function () {
+            document.getElementById('paymentDropdownList').classList.toggle('hidden');
+        };
+
+        window.selectPayment = function (displayName, formValue, imgSrc, category = 'bank') {
             const btnText = document.getElementById('selectedPaymentText');
             const hiddenInput = document.getElementById('custPayment');
+            const categoryInput = document.getElementById('custPaymentCategory');
+            const fullImgPath = imgSrc ? (imgSrc.startsWith('image/') ? imgSrc : 'image/' + imgSrc) : '';
 
-            if (imgSrc) {
-                // Automatically ensure the 'image/' folder path is included
-                const fullImgPath = imgSrc.startsWith('image/') ? imgSrc : 'image/' + imgSrc;
-                btnText.innerHTML = `<span class="flex items-center space-x-2"><img src="${fullImgPath}" class="w-5 h-5 object-contain rounded bg-white p-0.5" onerror="this.src='https://via.placeholder.com/20'"><span class="text-white">${displayName}</span></span>`;
-            } else {
-                btnText.innerHTML = `<span class="text-white">${displayName}</span>`;
-            }
+            btnText.innerHTML = imgSrc
+                ? `<span class="flex items-center space-x-2"><img src="${fullImgPath}" class="w-5 h-5 object-contain rounded bg-white p-0.5" onerror="this.src='https://via.placeholder.com/20'"><span class="text-white">${displayName}</span></span>`
+                : `<span class="text-white">${displayName}</span>`;
 
             hiddenInput.value = formValue;
+            categoryInput.value = category;
             document.getElementById('paymentDropdownList').classList.add('hidden');
-        }
+        };
 
-        // Close dropdown when clicking outside
         window.addEventListener('click', function (e) {
             const dropdown = document.getElementById('paymentDropdownList');
             const btn = document.getElementById('paymentDropdownBtn');
-            if (!btn.contains(e.target) && !dropdown.contains(e.target)) {
+            if (dropdown && btn && !btn.contains(e.target) && !dropdown.contains(e.target)) {
                 dropdown.classList.add('hidden');
             }
         });
 
-        function openProductModal(productId) {
+        window.openProductModal = function (productId) {
             const prod = products[productId];
-            const modalContent = document.getElementById('modalContent');
-
-            modalContent.innerHTML = `
-                <div class="bg-slate-950 rounded-xl p-3 flex items-center justify-center h-48 border border-slate-700 overflow-hidden">
-                    <img src="${prod.imgSrc}" alt="${prod.name}" class="product-image">
+            document.getElementById('modalContent').innerHTML = `
+            <div class="bg-slate-950 rounded-xl p-3 flex items-center justify-center h-48 border border-slate-700 overflow-hidden">
+                <img src="${prod.imgSrc}" alt="${prod.name}" class="product-image">
+            </div>
+            <div class="flex justify-between items-start">
+                <div>
+                    <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">${prod.id}</span>
+                    <h3 class="text-xl font-bold text-white mt-1">${prod.name}</h3>
                 </div>
-                <div class="flex justify-between items-start">
-                    <div>
-                        <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">${prod.id}</span>
-                        <h3 class="text-xl font-bold text-white mt-1">${prod.name}</h3>
-                    </div>
-                    <span class="text-emerald-400 font-bold text-xl">RM${prod.price.toFixed(2)}</span>
+                <span class="text-emerald-400 font-bold text-xl">RM${prod.price.toFixed(2)}</span>
+            </div>
+            <p class="text-slate-300 text-sm leading-relaxed">${prod.desc}</p>
+            <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/50 space-y-1">
+                <p class="text-xs font-semibold text-slate-400 mb-1">Specifications:</p>
+                ${prod.specs.map(spec => `<p class="text-xs text-slate-300 flex items-center"><span class="text-emerald-400 mr-2">•</span>${spec}</p>`).join('')}
+            </div>
+            <div class="flex items-center justify-between pt-2">
+                <span class="text-sm font-medium text-slate-300">Quantity:</span>
+                <div class="flex items-center space-x-3 bg-slate-900 rounded-lg p-1.5 border border-slate-700">
+                    <button type="button" onclick="updateQty('${prod.id}', -1)" class="w-8 h-8 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
+                    <span id="modal-qty-${prod.id}" class="w-8 text-center text-base font-semibold">${cart[prod.id]}</span>
+                    <button type="button" onclick="updateQty('${prod.id}', 1)" class="w-8 h-8 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
                 </div>
-                <p class="text-slate-300 text-sm leading-relaxed">${prod.desc}</p>
-                <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/50 space-y-1">
-                    <p class="text-xs font-semibold text-slate-400 mb-1">Specifications:</p>
-                    ${prod.specs.map(spec => `<p class="text-xs text-slate-300 flex items-center"><span class="text-emerald-400 mr-2">•</span>${spec}</p>`).join('')}
-                </div>
-                <div class="flex items-center justify-between pt-2">
-                    <span class="text-sm font-medium text-slate-300">Quantity:</span>
-                    <div class="flex items-center space-x-3 bg-slate-900 rounded-lg p-1.5 border border-slate-700">
-                        <button onclick="updateQty('${prod.id}', -1)" class="w-8 h-8 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
-                        <span id="modal-qty-${prod.id}" class="w-8 text-center text-base font-semibold">${cart[prod.id]}</span>
-                        <button onclick="updateQty('${prod.id}', 1)" class="w-8 h-8 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
-                    </div>
-                </div>
-            `;
+            </div>`;
             document.getElementById('productModal').classList.remove('hidden');
-        }
+        };
 
-        function closeProductModal() {
+        window.closeProductModal = function () {
             document.getElementById('productModal').classList.add('hidden');
-        }
+        };
 
-        function triggerCheckout() {
+        window.closeSuccessModal = function () {
+            const modal = document.getElementById('successModal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.addEventListener('DOMContentLoaded', function () {
+            if (document.querySelector('input[name="custFulfillment"]:checked')) {
+                window.toggleFulfillmentFields();
+            }
+        });
+    </script>
+
+    <!-- Firestore Order Creation + Categorized Manual Payment Modal -->
+    <script type="module">
+        import { createPendingOrder } from "./firebase-orders.js";
+
+        window.triggerCheckout = async function () {
             const name = document.getElementById('custName').value.trim();
             const phone = document.getElementById('custPhone').value.trim();
-            const refCodeInput = document.getElementById('refCode').value.trim();
-            const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
-            const fulfillment = fulfillmentEl ? fulfillmentEl.value : '';
+            const payment = document.getElementById('custPayment').value;
+            const paymentCategory = document.getElementById('custPaymentCategory').value || 'bank';
             const city = document.getElementById('dropoffCity').value;
-
-            // Get selected dropoff point radio value instead of select element
             const pointRadio = document.querySelector('input[name="dropoffPointRadio"]:checked');
             const point = pointRadio ? pointRadio.value : '';
-
             const address = document.getElementById('custAddress').value.trim();
-            const payment = document.getElementById('custPayment').value;
 
-            let totalItems = 0, totalPrice = 0, summaryList = [];
-            for (const id in cart) {
-                if (cart[id] > 0) {
-                    totalItems += cart[id];
-                    let itemTotal = cart[id] * products[id].price;
-                    totalPrice += itemTotal;
-                    summaryList.push(`${cart[id]}x ${products[id].name} (RM${itemTotal.toFixed(2)})`);
-                }
+            const pricing = computePricing();
+            if (pricing.totalItems === 0) {
+                alert('Please select at least one shuttlecock.');
+                return;
+            }
+            if (!name || !phone || !pricing.fulfillment || !payment) {
+                document.getElementById('orderForm').reportValidity();
+                return;
+            }
+            if (pricing.fulfillment === 'Dropoff Point' && (!city || !point)) {
+                alert('Please select both your city and dropoff point.');
+                return;
+            }
+            if (pricing.fulfillment === 'Door Delivery' && !address) {
+                alert('Please enter your delivery address.');
+                document.getElementById('custAddress').focus();
+                return;
+            }
+            if (pricing.refCodeInput !== "" && !pricing.isRefValid) {
+                alert('Invalid referral code. Please clear it or enter a valid code.');
+                document.getElementById('refCode').focus();
+                return;
             }
 
-            if (totalItems === 0) { alert('Please select at least one shuttlecock.'); return; }
-            if (!name || !phone || !fulfillment || !payment) { document.getElementById('orderForm').reportValidity(); return; }
+            const btn = document.getElementById('checkoutBtn');
+            btn.disabled = true;
+            btn.innerText = 'Saving Order...';
 
-            // Validation for Dropoff vs Door Delivery
-            if (fulfillment === 'Dropoff Point') {
-                if (!city || !point) {
-                    alert('Please select both your city and dropoff point.');
-                    return;
-                }
-            } else if (fulfillment === 'Door Delivery') {
-                if (!address) {
-                    alert('Please enter your delivery address.');
-                    document.getElementById('custAddress').focus();
-                    return;
-                }
+            try {
+                const orderPayload = {
+                    customerName: name,
+                    phone,
+                    referralCode: pricing.isRefValid ? pricing.refCodeInput : 'DIRECT',
+                    fulfillment: pricing.fulfillment,
+                    fulfillmentDetail: pricing.fulfillment === 'Door Delivery' ? address : `${point} (${city})`,
+                    paymentOption: payment,
+                    paymentCategory,
+                    paymentMode: 'manual',
+                    items: pricing.lineItems,
+                    totalItems: pricing.totalItems,
+                    deliveryFee: pricing.deliveryFee,
+                    discountApplied: pricing.discountAmount,
+                    totalPrice: pricing.totalPrice
+                };
+
+                const orderId = await createPendingOrder(orderPayload);
+                localStorage.setItem('last_order_id', orderId);
+
+                const paymentRef = `${orderId} - ${name}`;
+                const isQr = paymentCategory === 'qr';
+                document.getElementById('successModalTitle').innerText = isQr
+                    ? 'Pay via QR'
+                    : 'Pay via Bank Transfer';
+                document.getElementById('ordersRedirectLink').href = `orders.html?order=${encodeURIComponent(orderId)}`;
+                document.getElementById('successMessage').innerHTML = `
+                <div class="space-y-2.5 text-left bg-slate-900/80 border border-slate-700 rounded-xl p-4">
+                    ${!isQr ? `
+                        <img src="${MANUAL_PAYMENT.qrImage}" alt="Bank Transfer QR Code"
+                            class="w-48 h-48 mx-auto rounded-lg bg-white p-2 object-contain"
+                            onerror="this.replaceWith(Object.assign(document.createElement('p'), {className:'text-xs text-rose-300 text-center py-4', textContent:'Bank QR image not found at ${MANUAL_PAYMENT.qrImage}'}));">
+                    ` : ''}
+                    <p class="text-xs text-slate-300"><strong>Account Name:</strong> ${MANUAL_PAYMENT.accountName}</p>
+                    <p class="text-xs text-slate-300"><strong>${isQr ? 'QR Channel' : 'Bank Details'}:</strong> ${MANUAL_PAYMENT.bankDetails}</p>
+                    <p class="text-xs text-slate-300"><strong>Selected Method:</strong> ${payment}</p>
+                    <p class="text-xs text-slate-300"><strong>Amount to Pay:</strong> <span class="text-emerald-400 font-semibold">RM${pricing.totalPrice.toFixed(2)}</span></p>
+                    <p class="text-xs text-amber-300"><strong>Transfer Reference:</strong> <code class="select-all bg-slate-950 px-1.5 py-0.5 rounded">${paymentRef}</code></p>
+                </div>
+                <p class="text-xs text-slate-400 mt-3">
+                    Order <strong class="text-slate-200">${orderId}</strong> is saved as <strong>pending</strong>. A stakeholder will mark it <strong>paid</strong> once verified.
+                </p>
+            `;
+                document.getElementById('successModal').classList.remove('hidden');
+            } catch (err) {
+                console.error(err);
+                alert('Could not save order to Firestore. Check your rules and network connection.');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Place Order & Pay';
             }
-
-            let discountAmount = 0;
-            let appliedRefCode = 'None';
-
-            if (refCodeInput !== "") {
-                const isRefValid = CONFIG.validReferralCodes.some(
-                    code => code.toLowerCase() === refCodeInput.toLowerCase()
-                );
-
-                if (!isRefValid) {
-                    alert('Invalid referral code. Please clear it or enter a valid code.');
-                    document.getElementById('refCode').focus();
-                    return;
-                }
-
-                appliedRefCode = refCodeInput + ' (Applied)';
-                let totalDiscountQty = cart['P01'] + cart['P02'];
-                if (totalDiscountQty > 0) {
-                    discountAmount = totalDiscountQty * CONFIG.discountPerP02;
-                    totalPrice -= discountAmount;
-                    summaryList.push(`<span class="text-emerald-400">Referral Discount (-RM${discountAmount.toFixed(2)})</span>`);
-                }
-            }
-
-            let deliveryFee = 0;
-            let fulfillmentDetails = fulfillment;
-            if (fulfillment === 'Door Delivery') {
-                deliveryFee = 5.00;
-                totalPrice += deliveryFee;
-                summaryList.push(`<span class="text-emerald-400">Door Delivery Fee (RM5.00)</span>`);
-                fulfillmentDetails += `<br><strong>Address:</strong> ${address}`;
-            } else {
-                fulfillmentDetails += `<br><strong>City:</strong> ${city}<br><strong>Location:</strong> ${point}`;
-            }
-
-            const successMsg = `Thank you, <strong>${name}</strong>!<br><br>Your order of <strong>${totalItems} tube(s)</strong> totaling <strong>RM${totalPrice.toFixed(2)}</strong> has been placed successfully.<br><br><strong>Items:</strong><br>${summaryList.join('<br>')}<br><br><strong>Referral Code:</strong> ${appliedRefCode}<br><strong>Delivery Type:</strong> ${fulfillmentDetails}<br><strong>Payment Option:</strong> ${payment}`;
-
-            const newOrder = {
-                name: name,
-                phone: phone,
-                refCode: refCodeInput || 'None',
-                fulfillment: fulfillment,
-                fulfillmentDetail: fulfillment === 'Door Delivery' ? address : `${point} (${city})`,
-                payment: payment,
-                items: summaryList,
-                totalPrice: totalPrice,
-                discountApplied: discountAmount,
-                deliveryFee: deliveryFee,
-                date: new Date().toLocaleString()
-            };
-
-            const existingOrders = JSON.parse(localStorage.getItem('shuttle_orders') || '[]');
-            existingOrders.unshift(newOrder);
-            localStorage.setItem('shuttle_orders', JSON.stringify(existingOrders));
-
-            document.getElementById('successMessage').innerHTML = successMsg;
-            document.getElementById('successModal').classList.remove('hidden');
-        }
-
-        function closeSuccessModal() {
-            document.getElementById('successModal').classList.add('hidden');
-            cart['P01'] = 0; cart['P02'] = 0;
-            document.getElementById('qty-P01').innerText = '0';
-            document.getElementById('qty-P02').innerText = '0';
-            calculateTotal();
-            document.getElementById('orderForm').reset();
-            document.getElementById('dropoffContainer').classList.add('hidden');
-            document.getElementById('pointContainer').classList.add('hidden');
-            document.getElementById('addressContainer').classList.add('hidden');
-            document.getElementById('dropoffPointsList').innerHTML = '';
-            const selectedPaymentText = document.getElementById('selectedPaymentText');
-            selectedPaymentText.innerText = 'Select payment option';
-            selectedPaymentText.className = 'text-slate-400';
-            document.getElementById('custPayment').value = '';
-        }
+        };
     </script>
 </body>
 
