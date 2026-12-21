@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Stakeholder management dashboard for Shuttle Store orders, manual payment verification, referrals, and supplier bills.">
+        content="Stakeholder management dashboard for Shuttle Store orders, manual payment verification, referrals, stock, and supplier bills.">
     <title>Shuttle Store - Management Dashboard</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -31,7 +31,7 @@
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Email</label>
                     <input type="email" id="authEmail" required autocomplete="email"
-                        placeholder="jonathanhc44@gmail.com"
+                        placeholder="name@domain.com"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
@@ -131,6 +131,22 @@
             </div>
         </section>
 
+        <!-- Live Product Stock Tracker -->
+        <section class="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-700 pb-3">
+                <h2 class="font-bold text-white flex items-center space-x-2">
+                    <span>📦</span>
+                    <span>Live Product Stock (Synced with Storefront)</span>
+                </h2>
+                <span class="text-xs text-slate-400">Supplier bills add stock • Paid orders deduct • Cancelled/deleted paid orders restore</span>
+            </div>
+            <div id="inventoryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 text-xs text-slate-400">
+                    Loading stock...
+                </div>
+            </div>
+        </section>
+
         <!-- Two Column Layout: Supplier Bills & Salesperson Referrals -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -141,7 +157,7 @@
                             Invoices</span></h2>
                     <button type="button" onclick="openBillModal()"
                         class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-medium transition">+
-                        Add Bill</button>
+                        Add Bill &amp; Stock</button>
                 </div>
                 <div id="supplierBillsContainer" class="space-y-3 max-h-80 overflow-y-auto pr-1">
                     <p class="text-xs text-slate-400 text-center py-4">Loading supplier bills...</p>
@@ -165,7 +181,7 @@
         <!-- Customer Orders List -->
         <section class="bg-slate-800 border border-slate-700 rounded-2xl p-5 space-y-4 shadow-sm">
             <div class="flex justify-between items-center border-b border-slate-700 pb-3">
-                <h2 class="font-bold text-white flex items-center space-x-2"><span>📦</span> <span>Submitted Orders
+                <h2 class="font-bold text-white flex items-center space-x-2"><span>📋</span> <span>Submitted Orders
                         Database</span></h2>
                 <span class="text-xs text-slate-400">Verify manual QR/bank transfers before marking Paid</span>
             </div>
@@ -181,7 +197,7 @@
         class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
             <div class="flex justify-between items-center">
-                <h3 class="font-bold text-white">Record Supplier Bill</h3>
+                <h3 class="font-bold text-white">Record Supplier Bill &amp; Stock In</h3>
                 <button type="button" onclick="closeBillModal()"
                     class="text-slate-400 hover:text-white font-bold">✕</button>
             </div>
@@ -196,6 +212,21 @@
                     <input type="text" id="billRef" required placeholder="e.g. INV-9821"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Product</label>
+                        <select id="billProductId" required
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="P01">P01 — Y.Ying 100</option>
+                            <option value="P02">P02 — EAZZY Red</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Qty Received</label>
+                        <input type="number" min="0" step="1" id="billQty" required value="0"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Total Bill Amount (RM)</label>
                     <input type="number" step="0.01" min="0" id="billAmount" required placeholder="0.00"
@@ -203,7 +234,7 @@
                 </div>
                 <button type="submit"
                     class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">
-                    Save Bill
+                    Save Bill &amp; Add Stock
                 </button>
             </form>
         </div>
@@ -224,14 +255,15 @@
             addDoc,
             updateDoc,
             deleteDoc,
+            setDoc,
             doc,
             query,
             orderBy,
+            increment,
+            onSnapshot,
             serverTimestamp
         } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // Keep this aligned with your firebase-orders.js project config
-        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
         const firebaseConfig = {
             apiKey: "AIzaSyAdWE8GyH3xLJPe8pWdz33N8gz0lkYqWA0",
             authDomain: "shuttle-store.firebaseapp.com",
@@ -242,12 +274,19 @@
             measurementId: "G-XDLS6FKFFE"
         };
 
+        const PRODUCT_CATALOG = {
+            P01: "Y.Ying 100",
+            P02: "EAZZY Red"
+        };
+
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
 
         let allOrders = [];
         let allBills = [];
+        let inventoryMap = { P01: 0, P02: 0 };
+        let unsubscribeInventory = null;
 
         function formatDate(order) {
             if (order.dateISO) return order.dateISO;
@@ -273,6 +312,120 @@
                 return `<span class="text-[11px] font-semibold bg-rose-900/70 text-rose-300 border border-rose-700 px-2 py-0.5 rounded">CANCELLED</span>`;
             }
             return `<span class="text-[11px] font-semibold bg-amber-900/70 text-amber-300 border border-amber-700 px-2 py-0.5 rounded">PENDING</span>`;
+        }
+
+        function renderInventory() {
+            const container = document.getElementById("inventoryContainer");
+            container.innerHTML = Object.entries(PRODUCT_CATALOG).map(([id, name]) => {
+                const stock = Number(inventoryMap[id] ?? 0);
+                const badgeClass = stock <= 0
+                    ? "text-rose-300 bg-rose-950/70 border-rose-700"
+                    : stock <= 5
+                        ? "text-amber-300 bg-amber-950/70 border-amber-700"
+                        : "text-emerald-300 bg-emerald-950/70 border-emerald-700";
+
+                return `
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs text-slate-400">${id}</span>
+                                <span class="font-bold text-white text-sm">${name}</span>
+                            </div>
+                            <span class="inline-block mt-1.5 text-xs font-semibold px-2.5 py-0.5 rounded border ${badgeClass}">
+                                ${stock} tube(s) left
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adjustInventory('${id}', -1)"
+                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">-1</button>
+                            <button type="button" onclick="adjustInventory('${id}', 1)"
+                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+1</button>
+                            <button type="button" onclick="setInventoryExact('${id}')"
+                                class="px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
+                                Set
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function startInventoryListener() {
+            if (unsubscribeInventory) unsubscribeInventory();
+            unsubscribeInventory = onSnapshot(collection(db, "inventory"), (snap) => {
+                inventoryMap = { P01: 0, P02: 0 };
+                snap.forEach((docSnap) => {
+                    inventoryMap[docSnap.id] = Number(docSnap.data().stock ?? 0);
+                });
+                renderInventory();
+            }, (err) => {
+                console.warn("Inventory listener error:", err);
+            });
+        }
+
+        window.adjustInventory = async function (productId, delta) {
+            const current = Number(inventoryMap[productId] ?? 0);
+            const next = Math.max(0, current + delta);
+            try {
+                await setDoc(doc(db, "inventory", productId), {
+                    productId,
+                    name: PRODUCT_CATALOG[productId] || productId,
+                    stock: next,
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+            } catch (err) {
+                console.error(err);
+                alert("Failed to update stock.");
+            }
+        };
+
+        window.setInventoryExact = async function (productId) {
+            const current = Number(inventoryMap[productId] ?? 0);
+            const input = prompt(`Set exact stock for ${PRODUCT_CATALOG[productId]} (${productId}):`, String(current));
+            if (input === null) return;
+            const value = Number(input);
+            if (!Number.isFinite(value) || value < 0) {
+                alert("Enter a valid non-negative number.");
+                return;
+            }
+            try {
+                await setDoc(doc(db, "inventory", productId), {
+                    productId,
+                    name: PRODUCT_CATALOG[productId] || productId,
+                    stock: Math.floor(value),
+                    updatedAt: serverTimestamp()
+                }, { merge: true });
+            } catch (err) {
+                console.error(err);
+                alert("Failed to set stock.");
+            }
+        };
+
+        async function applyOrderStockDelta(order, direction) {
+            const items = Array.isArray(order.items) ? order.items : [];
+            for (const item of items) {
+                const pid = item.id;
+                const qty = Number(item.qty || 0);
+                if (!pid || qty <= 0) continue;
+
+                if (direction < 0) {
+                    const current = Number(inventoryMap[pid] ?? 0);
+                    const next = Math.max(0, current - qty);
+                    await setDoc(doc(db, "inventory", pid), {
+                        productId: pid,
+                        name: item.name || PRODUCT_CATALOG[pid] || pid,
+                        stock: next,
+                        updatedAt: serverTimestamp()
+                    }, { merge: true });
+                } else {
+                    await setDoc(doc(db, "inventory", pid), {
+                        productId: pid,
+                        name: item.name || PRODUCT_CATALOG[pid] || pid,
+                        stock: increment(qty),
+                        updatedAt: serverTimestamp()
+                    }, { merge: true });
+                }
+            }
         }
 
         async function fetchAllData() {
@@ -341,18 +494,21 @@
             if (monthBills.length === 0) {
                 billsContainer.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No supplier bills recorded yet.</p>`;
             } else {
-                billsContainer.innerHTML = monthBills.map(b => `
-                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 flex justify-between items-center text-xs">
-                        <div>
-                            <p class="font-bold text-white">${b.supplier || "-"} <span class="text-slate-400 font-normal">(${b.ref || "-"})</span></p>
-                            <p class="text-slate-400">${b.dateISO || b.date || "-"}</p>
+                billsContainer.innerHTML = monthBills.map(b => {
+                    const qtyText = b.qty ? ` • +${b.qty} ${b.productId || ""}` : "";
+                    return `
+                        <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 flex justify-between items-center text-xs">
+                            <div>
+                                <p class="font-bold text-white">${b.supplier || "-"} <span class="text-slate-400 font-normal">(${b.ref || "-"}${qtyText})</span></p>
+                                <p class="text-slate-400">${b.dateISO || b.date || "-"}</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <span class="text-red-400 font-bold">RM${Number(b.amount || 0).toFixed(2)}</span>
+                                <button type="button" onclick="deleteBillDoc('${b.id}')" class="text-slate-500 hover:text-red-400">✕</button>
+                            </div>
                         </div>
-                        <div class="flex items-center space-x-3">
-                            <span class="text-red-400 font-bold">RM${Number(b.amount || 0).toFixed(2)}</span>
-                            <button type="button" onclick="deleteBillDoc('${b.id}')" class="text-slate-500 hover:text-red-400">✕</button>
-                        </div>
-                    </div>
-                `).join("");
+                    `;
+                }).join("");
             }
 
             // Referrals (Paid orders only)
@@ -432,12 +588,23 @@
         };
 
         window.updateOrderStatus = async function (orderId, nextStatus) {
+            const order = allOrders.find(o => o.id === orderId);
+            if (!order) return;
+            const prevStatus = (order.paymentStatus || "pending").toLowerCase();
             const label = nextStatus === "paid" ? "PAID" : "CANCELLED";
             if (!confirm(`Mark order ${orderId} as ${label}?`)) return;
+
             try {
+                if (nextStatus === "paid" && prevStatus !== "paid" && !order.stockAdjusted) {
+                    await applyOrderStockDelta(order, -1);
+                } else if (nextStatus === "cancelled" && prevStatus === "paid" && order.stockAdjusted) {
+                    await applyOrderStockDelta(order, +1);
+                }
+
                 const payload = nextStatus === "paid"
-                    ? { paymentStatus: "paid", paidAt: serverTimestamp() }
-                    : { paymentStatus: "cancelled", cancelledAt: serverTimestamp() };
+                    ? { paymentStatus: "paid", stockAdjusted: true, paidAt: serverTimestamp() }
+                    : { paymentStatus: "cancelled", stockAdjusted: false, cancelledAt: serverTimestamp() };
+
                 await updateDoc(doc(db, "orders", orderId), payload);
                 await fetchAllData();
             } catch (err) {
@@ -447,8 +614,13 @@
         };
 
         window.deleteOrderDoc = async function (orderId) {
+            const order = allOrders.find(o => o.id === orderId);
             if (!confirm(`Permanently delete order ${orderId}?`)) return;
             try {
+                const wasPaid = (order?.paymentStatus || "pending").toLowerCase() === "paid";
+                if (order && wasPaid && order.stockAdjusted) {
+                    await applyOrderStockDelta(order, +1);
+                }
                 await deleteDoc(doc(db, "orders", orderId));
                 await fetchAllData();
             } catch (err) {
@@ -464,6 +636,8 @@
             e.preventDefault();
             const supplier = document.getElementById("billSupplier").value.trim();
             const ref = document.getElementById("billRef").value.trim();
+            const productId = document.getElementById("billProductId").value;
+            const qty = parseInt(document.getElementById("billQty").value, 10) || 0;
             const amount = parseFloat(document.getElementById("billAmount").value);
             if (!supplier || !ref || Number.isNaN(amount)) return;
 
@@ -473,11 +647,24 @@
                 await addDoc(collection(db, "supplier_bills"), {
                     supplier,
                     ref,
+                    productId,
+                    productName: PRODUCT_CATALOG[productId] || productId,
+                    qty,
                     amount,
                     dateISO,
                     date: now.toLocaleDateString(),
                     createdAt: serverTimestamp()
                 });
+
+                if (qty > 0) {
+                    await setDoc(doc(db, "inventory", productId), {
+                        productId,
+                        name: PRODUCT_CATALOG[productId] || productId,
+                        stock: increment(qty),
+                        updatedAt: serverTimestamp()
+                    }, { merge: true });
+                }
+
                 document.getElementById("billForm").reset();
                 window.closeBillModal();
                 await fetchAllData();
@@ -488,7 +675,7 @@
         };
 
         window.deleteBillDoc = async function (billId) {
-            if (!confirm("Delete this supplier bill?")) return;
+            if (!confirm("Delete this supplier bill? (Stock is not automatically reversed)")) return;
             try {
                 await deleteDoc(doc(db, "supplier_bills", billId));
                 await fetchAllData();
@@ -567,8 +754,13 @@
             if (user) {
                 overlay.classList.add("hidden");
                 label.textContent = user.email || "Signed in";
+                startInventoryListener();
                 await window.refreshDashboardData();
             } else {
+                if (unsubscribeInventory) {
+                    unsubscribeInventory();
+                    unsubscribeInventory = null;
+                }
                 allOrders = [];
                 allBills = [];
                 label.textContent = "";

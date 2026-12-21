@@ -73,10 +73,16 @@
                             class="bg-slate-950 rounded-lg p-3 flex items-center justify-center h-40 mb-3 border border-slate-700 overflow-hidden">
                             <img src="image/yying.png" alt="Ying Ying 100" class="product-image">
                         </div>
-                        <div class="flex justify-between items-start mb-1">
+                        <div class="flex justify-between items-start gap-2 mb-1">
                             <h3 class="font-bold text-base text-white">Ying Ying 100 (Y.Ying 100)</h3>
                             <span
-                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">P01</span>
+                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded shrink-0">P01</span>
+                        </div>
+                        <div class="mb-2">
+                            <span id="stock-P01"
+                                class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                                Checking stock...
+                            </span>
                         </div>
                         <p class="text-slate-400 text-xs line-clamp-2 mb-3">High-end, full-cork Grade A Goose Feather
                             Shaft with Durable, Stable Flight for Professional Club Training and Tournament Play.
@@ -103,10 +109,16 @@
                             class="bg-slate-950 rounded-lg p-3 flex items-center justify-center h-40 mb-3 border border-slate-700 overflow-hidden">
                             <img src="image/rsl_classic.png" alt="EAZZY Red" class="product-image">
                         </div>
-                        <div class="flex justify-between items-start mb-1">
+                        <div class="flex justify-between items-start gap-2 mb-1">
                             <h3 class="font-bold text-base text-white">EAZZY Red</h3>
                             <span
-                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">P02</span>
+                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded shrink-0">P02</span>
+                        </div>
+                        <div class="mb-2">
+                            <span id="stock-P02"
+                                class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                                Checking stock...
+                            </span>
                         </div>
                         <p class="text-slate-400 text-xs line-clamp-2 mb-3">Grade A premium goose feathers offering
                             exceptional flight stability and professional feel.</p>
@@ -128,7 +140,7 @@
 
         <!-- Checkout Form Section -->
         <section class="bg-slate-800 border border-slate-700 rounded-xl p-5 space-y-4 shadow-sm">
-            <h2 class="text-lg font-semibold text-slate-200">Customer & Order Details</h2>
+            <h2 class="text-lg font-semibold text-slate-200">Customer &amp; Order Details</h2>
 
             <form id="orderForm" class="space-y-3">
                 <div>
@@ -366,6 +378,21 @@
         };
 
         const cart = { 'P01': 0, 'P02': 0 };
+        window.productStock = { P01: null, P02: null };
+
+        function getStockBadgeHtml(productId) {
+            const stock = window.productStock?.[productId];
+            if (typeof stock !== 'number') {
+                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Checking stock...</span>`;
+            }
+            if (stock <= 0) {
+                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-300">Out of stock</span>`;
+            }
+            if (stock <= 5) {
+                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-950/70 border border-amber-700 text-amber-300">Low stock: ${stock} left</span>`;
+            }
+            return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700 text-emerald-300">In stock: ${stock} left</span>`;
+        }
 
         function computePricing() {
             let subtotal = 0;
@@ -420,7 +447,21 @@
         }
 
         window.updateQty = function (productId, change) {
-            cart[productId] = Math.max(0, cart[productId] + change);
+            const nextQty = Math.max(0, cart[productId] + change);
+            const available = window.productStock?.[productId];
+
+            if (change > 0 && typeof available === 'number') {
+                if (available <= 0) {
+                    alert(`${products[productId].name} is currently out of stock.`);
+                    return;
+                }
+                if (nextQty > available) {
+                    alert(`Only ${available} tube(s) of ${products[productId].name} left in stock.`);
+                    return;
+                }
+            }
+
+            cart[productId] = nextQty;
             document.getElementById(`qty-${productId}`).innerText = cart[productId];
             const modalQty = document.getElementById(`modal-qty-${productId}`);
             if (modalQty) modalQty.innerText = cart[productId];
@@ -522,7 +563,10 @@
             </div>
             <div class="flex justify-between items-start">
                 <div>
-                    <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">${prod.id}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">${prod.id}</span>
+                        ${getStockBadgeHtml(prod.id)}
+                    </div>
                     <h3 class="text-xl font-bold text-white mt-1">${prod.name}</h3>
                 </div>
                 <span class="text-emerald-400 font-bold text-xl">RM${prod.price.toFixed(2)}</span>
@@ -559,9 +603,69 @@
         });
     </script>
 
-    <!-- Firestore Order Creation + Categorized Manual Payment Modal -->
+    <!-- Live Inventory Listener + Firestore Order Creation -->
     <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
         import { createPendingOrder } from "./firebase-orders.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAdWE8GyH3xLJPe8pWdz33N8gz0lkYqWA0",
+            authDomain: "shuttle-store.firebaseapp.com",
+            projectId: "shuttle-store",
+            storageBucket: "shuttle-store.firebasestorage.app",
+            messagingSenderId: "826276280085",
+            appId: "1:826276280085:web:c205bdef42747fc8c79b1c",
+            measurementId: "G-XDLS6FKFFE"
+        };
+
+        const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        function applyStockBadge(elementId, stock) {
+            const badge = document.getElementById(elementId);
+            if (!badge) return;
+            if (stock <= 0) {
+                badge.textContent = "No stock";
+                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-300";
+            } else if (stock <= 5) {
+                badge.textContent = `Low stock: ${stock} left`;
+                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-950/70 border border-amber-700 text-amber-300";
+            } else {
+                badge.textContent = `In stock: ${stock} left`;
+                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700 text-emerald-300";
+            }
+        }
+
+        onSnapshot(collection(db, "inventory"), (snapshot) => {
+            const nextStock = { P01: 0, P02: 0 };
+
+            snapshot.forEach((docSnap) => {
+                nextStock[docSnap.id] = Number(docSnap.data().stock ?? 0);
+            });
+
+            Object.entries(nextStock).forEach(([id, stock]) => {
+                window.productStock[id] = stock;
+                applyStockBadge(`stock-${id}`, stock);
+                applyStockBadge(`modal-stock-${id}`, stock);
+
+                if (typeof cart[id] === "number" && cart[id] > stock) {
+                    cart[id] = Math.max(0, stock);
+                    const qtyEl = document.getElementById(`qty-${id}`);
+                    if (qtyEl) qtyEl.innerText = cart[id];
+                    const modalQtyEl = document.getElementById(`modal-qty-${id}`);
+                    if (modalQtyEl) modalQtyEl.innerText = cart[id];
+                    window.calculateTotal();
+                }
+            });
+        }, (err) => {
+            console.warn("Inventory snapshot error:", err);
+            ["P01", "P02"].forEach((id) => {
+                window.productStock[id] = 0;
+                applyStockBadge(`stock-${id}`, 0);
+                applyStockBadge(`modal-stock-${id}`, 0);
+            });
+        });
 
         window.triggerCheckout = async function () {
             const name = document.getElementById('custName').value.trim();
@@ -577,6 +681,13 @@
             if (pricing.totalItems === 0) {
                 alert('Please select at least one shuttlecock.');
                 return;
+            }
+            for (const item of pricing.lineItems) {
+                const available = window.productStock?.[item.id];
+                if (typeof available === 'number' && item.qty > available) {
+                    alert(`Only ${available} tube(s) of ${item.name} left in stock. Please lower your quantity.`);
+                    return;
+                }
             }
             if (!name || !phone || !pricing.fulfillment || !payment) {
                 document.getElementById('orderForm').reportValidity();
