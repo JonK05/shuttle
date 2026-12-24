@@ -1,5 +1,6 @@
 Currently building a website for a startup. Updates go here
-<br>**Main Developer : Jonathan Koo (JonK)**
+**Main Developer : Jonathan Koo (JonK)**
+
 <h1></h1>
 
 <h1>Update Backlog:</h1>
@@ -9,6 +10,8 @@ Currently building a website for a startup. Updates go here
 17 Oct 2026: Meeting with the main supplier and stakeholders
 
 11 Nov 2026 & 18 Nov 2026: General Stakeholders' Meeting
+
+23 Dec 2026: First batch arrived
 
 <h1>Product Backlog:</h1>
 

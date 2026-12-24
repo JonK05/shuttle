@@ -422,16 +422,17 @@
             const deliveryFee = fulfillment === 'Door Delivery' ? 5.00 : 0;
 
             const refCodeInput = document.getElementById('refCode').value.trim();
-            const validCodes = (typeof CONFIG !== 'undefined' && Array.isArray(CONFIG.validReferralCodes))
-                ? CONFIG.validReferralCodes
-                : [];
-            const discountPerTube = (typeof CONFIG !== 'undefined' && typeof CONFIG.discountPerP02 === 'number')
-                ? CONFIG.discountPerP02
-                : 0;
+            const discountMap = (typeof CONFIG !== 'undefined' && CONFIG.referralDiscounts)
+                ? CONFIG.referralDiscounts
+                : {};
 
-            const isRefValid = refCodeInput !== "" && validCodes.some(
-                code => code.toLowerCase() === refCodeInput.toLowerCase()
-            );
+            // Case-insensitive match
+            const matchedKey = refCodeInput !== ""
+                ? Object.keys(discountMap).find(code => code.toLowerCase() === refCodeInput.toLowerCase())
+                : null;
+
+            const isRefValid = Boolean(matchedKey);
+            const discountPerTube = isRefValid ? Number(discountMap[matchedKey] ?? CONFIG.discountPerTube ?? 0) : 0;
             const discountAmount = isRefValid ? totalItems * discountPerTube : 0;
             const totalPrice = Math.max(0, subtotal + deliveryFee - discountAmount);
 

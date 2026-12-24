@@ -1,11 +1,29 @@
-// config.js - Dynamic referral verification linked to vendor dashboard
 const CONFIG = {
-    get validReferralCodes() {
+    get referralDiscounts() {
         const stored = localStorage.getItem('shuttle_referral_codes');
         if (stored) {
-            return JSON.parse(stored);
+            try {
+                const parsed = JSON.parse(stored);
+                // Backwards-compatible: if localStorage still has an array, map each to discountPerTube
+                if (Array.isArray(parsed)) {
+                    return Object.fromEntries(parsed.map(code => [code, this.discountPerTube]));
+                }
+                if (parsed && typeof parsed === 'object') {
+                    return parsed;
+                }
+            } catch (e) {
+                console.warn('Invalid shuttle_referral_codes in localStorage:', e);
+            }
         }
-        return ["ShuttlePro2026", "BadmintonKing", "UTARStaff", "SmashFest"];
+        return {
+            "ChiaSS": 5.00,
+            "BadmintonKing": 2.00,
+            "UTARStaff": 2.00,
+            "SmashFest": 2.00
+        };
     },
-    discountPerTube: 2.00 // RM2 discount per tube ordered if valid referral code is used
+    get validReferralCodes() {
+        return Object.keys(this.referralDiscounts);
+    },
+    discountPerTube: 2.00 // Default fallback RM discount per tube
 };
