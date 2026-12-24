@@ -107,7 +107,7 @@
                     <div>
                         <div
                             class="bg-slate-950 rounded-lg p-3 flex items-center justify-center h-40 mb-3 border border-slate-700 overflow-hidden">
-                            <img src="image/rsl_classic.png" alt="EAZZY Red" class="product-image">
+                            <img src="image/eazzy-red.png" alt="EAZZY Red" class="product-image">
                         </div>
                         <div class="flex justify-between items-start gap-2 mb-1">
                             <h3 class="font-bold text-base text-white">EAZZY Red</h3>
@@ -345,8 +345,10 @@
     <script>
         const MANUAL_PAYMENT = {
             qrImage: 'image/duitnow-qr.png',
-            accountName: 'PREMIUM SHUTTLE LTD CO',
-            bankDetails: 'Maybank / DuitNow (Update in index.html)'
+            accountName: 'PREMIUM SHUTTLE LTD CO (KOO KUAN SIAH)',
+            bankDetails: 'Maybank / DuitNow (Update in index.html)',
+            remark: 'After making payment, please take a screenshot of the receipt and upload to <strong>012-2707296</strong> (Whatsapp) for verification. Thank you.'
+
         };
 
         const products = {
@@ -362,7 +364,7 @@
                 id: 'P02',
                 name: 'EAZZY Red',
                 price: 118.00,
-                imgSrc: 'image/rsl_classic.png',
+                imgSrc: 'image/eazzy-red.png',
                 desc: 'Grade A premium goose feathers offering good club training performance.',
                 specs: ['Material: Selected Goose Feather', 'Flight Stability: A-', 'Durability: High']
             }
@@ -747,6 +749,7 @@
                     ` : ''}
                     <p class="text-xs text-slate-300"><strong>Account Name:</strong> ${MANUAL_PAYMENT.accountName}</p>
                     <p class="text-xs text-slate-300"><strong>${isQr ? 'QR Channel' : 'Bank Details'}:</strong> ${MANUAL_PAYMENT.bankDetails}</p>
+                    <p class="text-xs text-slate-300"><strong>Remark:</strong> ${MANUAL_PAYMENT.remark}</p>
                     <p class="text-xs text-slate-300"><strong>Selected Method:</strong> ${payment}</p>
                     <p class="text-xs text-slate-300"><strong>Amount to Pay:</strong> <span class="text-emerald-400 font-semibold">RM${pricing.totalPrice.toFixed(2)}</span></p>
                     <p class="text-xs text-amber-300"><strong>Transfer Reference:</strong> <code class="select-all bg-slate-950 px-1.5 py-0.5 rounded">${paymentRef}</code></p>
