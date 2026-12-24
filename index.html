@@ -7,6 +7,10 @@
     <title>Shuttle Pro - Badminton Shuttlecock Ordering</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <script>
+        emailjs.init({ publicKey: "Plx1KWQb88G88NU0F" });
+    </script>
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="styling.css">
     <!-- Google Fonts Inter -->
@@ -734,6 +738,27 @@
 
                 const orderId = await createPendingOrder(orderPayload);
                 localStorage.setItem('last_order_id', orderId);
+
+                try {
+                    const itemsSummary = pricing.lineItems
+                        .map(item => `${item.name} (${item.id}) x${item.qty}`)
+                        .join(', ');
+
+                    await emailjs.send("service_n2eymnx", "template_pbwo2um", {
+                        order_id: orderId,
+                        customer_name: name,
+                        phone: phone,
+                        items_summary: itemsSummary,
+                        total_price: pricing.totalPrice.toFixed(2),
+                        fulfillment: pricing.fulfillment,
+                        fulfillment_detail: orderPayload.fulfillmentDetail,
+                        payment_option: payment,
+                        referral_code: orderPayload.referralCode,
+                        management_url: "https://github.com/JonK05/shuttle/management.html"
+                    });
+                } catch (emailErr) {
+                    console.warn("Order saved, but stakeholder email failed:", emailErr);
+                }
 
                 const paymentRef = `${orderId} - ${name}`;
                 const isQr = paymentCategory === 'qr';
