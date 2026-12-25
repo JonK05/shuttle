@@ -138,7 +138,7 @@
                     <span>📦</span>
                     <span>Live Product Stock (Synced with Storefront)</span>
                 </h2>
-                <span class="text-xs text-slate-400">Supplier bills add stock • Paid orders deduct • Cancelled/deleted paid orders restore</span>
+                <span class="text-xs text-slate-400">Supplier bills add stock • Paid orders deduct by location • Cancelled/deleted paid orders restore</span>
             </div>
             <div id="inventoryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 text-xs text-slate-400">
@@ -228,6 +228,21 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Allocation / Dropoff Point</label>
+                    <select id="billLocationKey"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        <option value="TOTAL_ONLY">Total / Main Storage Only (Unallocated)</option>
+                        <option value="Tawau - Smash Shuttle">Tawau - Smash Shuttle</option>
+                        <option value="Tawau - Fuji Park">Tawau - Fuji Park</option>
+                        <option value="Kota Kinabalu - Suria Sabah">Kota Kinabalu - Suria Sabah</option>
+                        <option value="Kota Kinabalu - Imago">Kota Kinabalu - Imago</option>
+                        <option value="Kota Kinabalu - Centre Point">Kota Kinabalu - Centre Point</option>
+                        <option value="Sandakan - Buli Sim-Sim">Sandakan - Buli Sim-Sim</option>
+                        <option value="Sandakan - Fung Lim">Sandakan - Fung Lim</option>
+                        <option value="Sandakan - IJM Sandakan">Sandakan - IJM Sandakan</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Total Bill Amount (RM)</label>
                     <input type="number" step="0.01" min="0" id="billAmount" required placeholder="0.00"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
@@ -279,6 +294,17 @@
             P02: "EAZZY Red"
         };
 
+        const DROPOFF_KEYS = [
+            "Tawau - Smash Shuttle",
+            "Tawau - Fuji Park",
+            "Kota Kinabalu - Suria Sabah",
+            "Kota Kinabalu - Imago",
+            "Kota Kinabalu - Centre Point",
+            "Sandakan - Buli Sim-Sim",
+            "Sandakan - Fung Lim",
+            "Sandakan - IJM Sandakan"
+        ];
+
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
@@ -286,6 +312,7 @@
         let allOrders = [];
         let allBills = [];
         let inventoryMap = { P01: 0, P02: 0 };
+        let locationsMap = { P01: {}, P02: {} };
         let unsubscribeInventory = null;
 
         function formatDate(order) {
@@ -318,32 +345,50 @@
             const container = document.getElementById("inventoryContainer");
             container.innerHTML = Object.entries(PRODUCT_CATALOG).map(([id, name]) => {
                 const stock = Number(inventoryMap[id] ?? 0);
+                const locData = locationsMap[id] || {};
                 const badgeClass = stock <= 0
                     ? "text-rose-300 bg-rose-950/70 border-rose-700"
                     : stock <= 5
                         ? "text-amber-300 bg-amber-950/70 border-amber-700"
                         : "text-emerald-300 bg-emerald-950/70 border-emerald-700";
 
+                const locChips = DROPOFF_KEYS.map(key => {
+                    const val = Number(locData[key] ?? 0);
+                    const chipTone = val > 0
+                        ? "border-slate-600 text-slate-200 bg-slate-800/90"
+                        : "border-slate-800 text-slate-500 bg-slate-950/60";
+                    return `<span class="text-[10px] px-2 py-0.5 rounded border ${chipTone}">${key}: <strong>${val}</strong></span>`;
+                }).join("");
+
                 return `
-                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-mono text-xs text-slate-400">${id}</span>
-                                <span class="font-bold text-white text-sm">${name}</span>
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono text-xs text-slate-400">${id}</span>
+                                    <span class="font-bold text-white text-sm">${name}</span>
+                                </div>
+                                <span class="inline-block mt-1.5 text-xs font-semibold px-2.5 py-0.5 rounded border ${badgeClass}">
+                                    ${stock} tube(s) total
+                                </span>
                             </div>
-                            <span class="inline-block mt-1.5 text-xs font-semibold px-2.5 py-0.5 rounded border ${badgeClass}">
-                                ${stock} tube(s) left
-                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button type="button" onclick="adjustInventory('${id}', -1)"
+                                    class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">-1</button>
+                                <button type="button" onclick="adjustInventory('${id}', 1)"
+                                    class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+1</button>
+                                <button type="button" onclick="setInventoryExact('${id}')"
+                                    class="px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
+                                    Set Total
+                                </button>
+                                <button type="button" onclick="adjustLocationStock('${id}')"
+                                    class="px-2.5 h-8 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/60 border border-emerald-700/70 text-xs text-emerald-200">
+                                    Loc +/-
+                                </button>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="adjustInventory('${id}', -1)"
-                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">-1</button>
-                            <button type="button" onclick="adjustInventory('${id}', 1)"
-                                class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold">+1</button>
-                            <button type="button" onclick="setInventoryExact('${id}')"
-                                class="px-2.5 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
-                                Set
-                            </button>
+                        <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-800">
+                            ${locChips}
                         </div>
                     </div>
                 `;
@@ -354,8 +399,13 @@
             if (unsubscribeInventory) unsubscribeInventory();
             unsubscribeInventory = onSnapshot(collection(db, "inventory"), (snap) => {
                 inventoryMap = { P01: 0, P02: 0 };
+                locationsMap = { P01: {}, P02: {} };
                 snap.forEach((docSnap) => {
-                    inventoryMap[docSnap.id] = Number(docSnap.data().stock ?? 0);
+                    const data = docSnap.data() || {};
+                    inventoryMap[docSnap.id] = Number(data.stock ?? 0);
+                    locationsMap[docSnap.id] = (data.locations && typeof data.locations === "object")
+                        ? data.locations
+                        : {};
                 });
                 renderInventory();
             }, (err) => {
@@ -381,7 +431,7 @@
 
         window.setInventoryExact = async function (productId) {
             const current = Number(inventoryMap[productId] ?? 0);
-            const input = prompt(`Set exact stock for ${PRODUCT_CATALOG[productId]} (${productId}):`, String(current));
+            const input = prompt(`Set exact total stock for ${PRODUCT_CATALOG[productId]} (${productId}):`, String(current));
             if (input === null) return;
             const value = Number(input);
             if (!Number.isFinite(value) || value < 0) {
@@ -401,29 +451,73 @@
             }
         };
 
+        window.adjustLocationStock = async function (productId) {
+            const menu = DROPOFF_KEYS.map((k, i) => `${i + 1}. ${k} (${Number(locationsMap[productId]?.[k] ?? 0)})`).join("\n");
+            const choice = prompt(`Choose dropoff point number for ${productId}:\n${menu}`);
+            if (choice === null) return;
+            const idx = parseInt(choice, 10) - 1;
+            const locKey = DROPOFF_KEYS[idx];
+            if (!locKey) {
+                alert("Invalid dropoff point selection.");
+                return;
+            }
+
+            const currentLoc = Number(locationsMap[productId]?.[locKey] ?? 0);
+            const deltaInput = prompt(`Adjust ${locKey} stock (e.g. 5 to add, -2 to remove, current: ${currentLoc}):`, "0");
+            if (deltaInput === null) return;
+            const delta = parseInt(deltaInput, 10);
+            if (!Number.isFinite(delta) || delta === 0) return;
+
+            const nextLoc = Math.max(0, currentLoc + delta);
+            const actualLocDelta = nextLoc - currentLoc;
+            const nextTotal = Math.max(0, Number(inventoryMap[productId] ?? 0) + actualLocDelta);
+
+            try {
+                await updateDoc(doc(db, "inventory", productId), {
+                    stock: nextTotal,
+                    [`locations.${locKey}`]: nextLoc,
+                    updatedAt: serverTimestamp()
+                });
+            } catch (err) {
+                console.error(err);
+                alert("Failed to update dropoff stock.");
+            }
+        };
+
         async function applyOrderStockDelta(order, direction) {
             const items = Array.isArray(order.items) ? order.items : [];
+            const locKey = order.dropoffLocationKey || null;
+
             for (const item of items) {
                 const pid = item.id;
                 const qty = Number(item.qty || 0);
                 if (!pid || qty <= 0) continue;
 
                 if (direction < 0) {
-                    const current = Number(inventoryMap[pid] ?? 0);
-                    const next = Math.max(0, current - qty);
-                    await setDoc(doc(db, "inventory", pid), {
+                    const currentTotal = Number(inventoryMap[pid] ?? 0);
+                    const nextTotal = Math.max(0, currentTotal - qty);
+                    const patch = {
                         productId: pid,
                         name: item.name || PRODUCT_CATALOG[pid] || pid,
-                        stock: next,
+                        stock: nextTotal,
                         updatedAt: serverTimestamp()
-                    }, { merge: true });
+                    };
+                    if (locKey) {
+                        const currentLoc = Number(locationsMap[pid]?.[locKey] ?? 0);
+                        patch[`locations.${locKey}`] = Math.max(0, currentLoc - qty);
+                    }
+                    await setDoc(doc(db, "inventory", pid), patch, { merge: true });
                 } else {
-                    await setDoc(doc(db, "inventory", pid), {
+                    const patch = {
                         productId: pid,
                         name: item.name || PRODUCT_CATALOG[pid] || pid,
                         stock: increment(qty),
                         updatedAt: serverTimestamp()
-                    }, { merge: true });
+                    };
+                    if (locKey) {
+                        patch[`locations.${locKey}`] = increment(qty);
+                    }
+                    await setDoc(doc(db, "inventory", pid), patch, { merge: true });
                 }
             }
         }
@@ -496,10 +590,11 @@
             } else {
                 billsContainer.innerHTML = monthBills.map(b => {
                     const qtyText = b.qty ? ` • +${b.qty} ${b.productId || ""}` : "";
+                    const locText = b.locationKey && b.locationKey !== "TOTAL_ONLY" ? ` • ${b.locationKey}` : "";
                     return `
                         <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 flex justify-between items-center text-xs">
                             <div>
-                                <p class="font-bold text-white">${b.supplier || "-"} <span class="text-slate-400 font-normal">(${b.ref || "-"}${qtyText})</span></p>
+                                <p class="font-bold text-white">${b.supplier || "-"} <span class="text-slate-400 font-normal">(${b.ref || "-"}${qtyText}${locText})</span></p>
                                 <p class="text-slate-400">${b.dateISO || b.date || "-"}</p>
                             </div>
                             <div class="flex items-center space-x-3">
@@ -549,6 +644,7 @@
                 const customerName = order.customerName || order.name || "-";
                 const paymentLabel = order.paymentOption || order.payment || "-";
                 const categoryLabel = order.paymentCategory ? ` (${order.paymentCategory.toUpperCase()})` : "";
+                const locLabel = order.dropoffLocationKey ? ` [${order.dropoffLocationKey}]` : "";
 
                 return `
                     <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 space-y-2.5 text-xs">
@@ -579,7 +675,7 @@
                             ${items.map(item => `<div>• ${item.qty}x ${item.name} (RM${Number(item.price || 0).toFixed(2)})</div>`).join("")}
                         </div>
                         <div class="text-slate-400 flex flex-wrap justify-between gap-2 pt-1">
-                            <span>Ref: <strong class="text-slate-200">${order.referralCode || "DIRECT"}</strong> | ${order.fulfillment || "-"} (${order.fulfillmentDetail || "-"})</span>
+                            <span>Ref: <strong class="text-slate-200">${order.referralCode || "DIRECT"}</strong> | ${order.fulfillment || "-"} (${order.fulfillmentDetail || "-"})${locLabel}</span>
                             <span>${paymentLabel}${categoryLabel} | ${formatDate(order)}</span>
                         </div>
                     </div>
@@ -638,6 +734,7 @@
             const ref = document.getElementById("billRef").value.trim();
             const productId = document.getElementById("billProductId").value;
             const qty = parseInt(document.getElementById("billQty").value, 10) || 0;
+            const locationKey = document.getElementById("billLocationKey").value || "TOTAL_ONLY";
             const amount = parseFloat(document.getElementById("billAmount").value);
             if (!supplier || !ref || Number.isNaN(amount)) return;
 
@@ -650,6 +747,7 @@
                     productId,
                     productName: PRODUCT_CATALOG[productId] || productId,
                     qty,
+                    locationKey,
                     amount,
                     dateISO,
                     date: now.toLocaleDateString(),
@@ -657,12 +755,16 @@
                 });
 
                 if (qty > 0) {
-                    await setDoc(doc(db, "inventory", productId), {
+                    const patch = {
                         productId,
                         name: PRODUCT_CATALOG[productId] || productId,
                         stock: increment(qty),
                         updatedAt: serverTimestamp()
-                    }, { merge: true });
+                    };
+                    if (locationKey !== "TOTAL_ONLY") {
+                        patch[`locations.${locationKey}`] = increment(qty);
+                    }
+                    await setDoc(doc(db, "inventory", productId), patch, { merge: true });
                 }
 
                 document.getElementById("billForm").reset();
@@ -695,7 +797,7 @@
                 return monthMatch && statusMatch;
             });
 
-            const headers = ["OrderID", "Status", "Customer", "Phone", "Referral", "Fulfillment", "Payment", "TotalRM", "Date"];
+            const headers = ["OrderID", "Status", "Customer", "Phone", "Referral", "Fulfillment", "DropoffLocationKey", "Payment", "TotalRM", "Date"];
             const csvLines = [
                 headers.join(","),
                 ...rows.map(o => [
@@ -705,6 +807,7 @@
                     o.phone || "",
                     o.referralCode || "DIRECT",
                     `${o.fulfillment || ""} - ${o.fulfillmentDetail || ""}`,
+                    o.dropoffLocationKey || "",
                     o.paymentOption || o.payment || "",
                     Number(o.totalPrice || 0).toFixed(2),
                     formatDate(o)

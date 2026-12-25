@@ -352,7 +352,6 @@
             accountName: 'PREMIUM SHUTTLE LTD CO (KOO KUAN SIAH)',
             bankDetails: 'Maybank / DuitNow (Update in index.html)',
             remark: 'After making payment, please take a screenshot of the receipt and upload to <strong>012-2707296</strong> (Whatsapp) for verification. Thank you.'
-
         };
 
         const products = {
@@ -383,21 +382,91 @@
             "Sandakan": ["Buli Sim-Sim", "Fung Lim", "IJM Sandakan"]
         };
 
+        const DROPOFF_STOCK_KEYS = {
+            "Smash Shuttle": "Tawau - Smash Shuttle",
+            "Fuji Park": "Tawau - Fuji Park",
+            "Suria Sabah": "Kota Kinabalu - Suria Sabah",
+            "Imago": "Kota Kinabalu - Imago",
+            "Centre Point": "Kota Kinabalu - Centre Point",
+            "Buli Sim-Sim": "Sandakan - Buli Sim-Sim",
+            "Fung Lim": "Sandakan - Fung Lim",
+            "IJM Sandakan": "Sandakan - IJM Sandakan"
+        };
+
         const cart = { 'P01': 0, 'P02': 0 };
         window.productStock = { P01: null, P02: null };
+        window.productStockByLocation = { P01: {}, P02: {} };
+        window.selectedStockLocation = null;
 
-        function getStockBadgeHtml(productId) {
-            const stock = window.productStock?.[productId];
+        function resolveLocationKey(rawPointText) {
+            if (!rawPointText) return null;
+            const match = Object.keys(DROPOFF_STOCK_KEYS).find(label =>
+                rawPointText.toLowerCase().includes(label.toLowerCase())
+            );
+            return match ? DROPOFF_STOCK_KEYS[match] : null;
+        }
+
+        function getAvailableStock(productId) {
+            const locKey = window.selectedStockLocation;
+            if (locKey) {
+                const locVal = window.productStockByLocation?.[productId]?.[locKey];
+                return typeof locVal === 'number' ? locVal : 0;
+            }
+            return window.productStock?.[productId];
+        }
+
+        function buildStockBadgeMarkup(elementId, stock, labelPrefix = "") {
             if (typeof stock !== 'number') {
-                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Checking stock...</span>`;
+                return `<span id="${elementId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">Checking stock...</span>`;
             }
             if (stock <= 0) {
-                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-300">Out of stock</span>`;
+                return `<span id="${elementId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-300">${labelPrefix}No stock</span>`;
             }
             if (stock <= 5) {
-                return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-950/70 border border-amber-700 text-amber-300">Low stock: ${stock} left</span>`;
+                return `<span id="${elementId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-950/70 border border-amber-700 text-amber-300">${labelPrefix}Low stock: ${stock} left</span>`;
             }
-            return `<span id="modal-stock-${productId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700 text-emerald-300">In stock: ${stock} left</span>`;
+            return `<span id="${elementId}" class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700 text-emerald-300">${labelPrefix}In stock: ${stock} left</span>`;
+        }
+
+        window.applyStockBadge = function (elementId, stock, labelPrefix = "") {
+            const badge = document.getElementById(elementId);
+            if (!badge) return;
+            const temp = document.createElement('div');
+            temp.innerHTML = buildStockBadgeMarkup(elementId, stock, labelPrefix);
+            const nextBadge = temp.firstElementChild;
+            badge.textContent = nextBadge.textContent;
+            badge.className = nextBadge.className;
+        };
+
+        window.refreshVisibleStock = function () {
+            const locKey = window.selectedStockLocation;
+            const labelPrefix = locKey ? `${locKey}: ` : "";
+
+            ["P01", "P02"].forEach((id) => {
+                const total = window.productStock?.[id];
+                const stock = locKey
+                    ? Number(window.productStockByLocation?.[id]?.[locKey] ?? 0)
+                    : total;
+
+                window.applyStockBadge(`stock-${id}`, stock, labelPrefix);
+                window.applyStockBadge(`modal-stock-${id}`, stock, labelPrefix);
+
+                if (typeof stock === 'number' && cart[id] > stock) {
+                    cart[id] = Math.max(0, stock);
+                    const qtyEl = document.getElementById(`qty-${id}`);
+                    if (qtyEl) qtyEl.innerText = cart[id];
+                    const modalQtyEl = document.getElementById(`modal-qty-${id}`);
+                    if (modalQtyEl) modalQtyEl.innerText = cart[id];
+                    window.calculateTotal();
+                }
+            });
+        };
+
+        function getStockBadgeHtml(productId) {
+            const locKey = window.selectedStockLocation;
+            const labelPrefix = locKey ? `${locKey}: ` : "";
+            const stock = getAvailableStock(productId);
+            return buildStockBadgeMarkup(`modal-stock-${productId}`, stock, labelPrefix);
         }
 
         function computePricing() {
@@ -430,7 +499,6 @@
                 ? CONFIG.referralDiscounts
                 : {};
 
-            // Case-insensitive match
             const matchedKey = refCodeInput !== ""
                 ? Object.keys(discountMap).find(code => code.toLowerCase() === refCodeInput.toLowerCase())
                 : null;
@@ -455,15 +523,19 @@
 
         window.updateQty = function (productId, change) {
             const nextQty = Math.max(0, cart[productId] + change);
-            const available = window.productStock?.[productId];
+            const available = getAvailableStock(productId);
 
             if (change > 0 && typeof available === 'number') {
+                const scopeText = window.selectedStockLocation
+                    ? `${products[productId].name} at ${window.selectedStockLocation}`
+                    : products[productId].name;
+
                 if (available <= 0) {
-                    alert(`${products[productId].name} is currently out of stock.`);
+                    alert(`${scopeText} is currently out of stock.`);
                     return;
                 }
                 if (nextQty > available) {
-                    alert(`Only ${available} tube(s) of ${products[productId].name} left in stock.`);
+                    alert(`Only ${available} tube(s) of ${scopeText} left in stock.`);
                     return;
                 }
             }
@@ -480,17 +552,30 @@
             const pointContainer = document.getElementById('pointContainer');
             const pointsList = document.getElementById('dropoffPointsList');
             pointsList.innerHTML = '';
+            window.selectedStockLocation = null;
+            window.refreshVisibleStock();
 
             if (citySelect && dropoffLocations[citySelect]) {
                 pointContainer.classList.remove('hidden');
                 dropoffLocations[citySelect].forEach(point => {
+                    const locKey = resolveLocationKey(point);
+                    const p01Loc = locKey ? Number(window.productStockByLocation?.P01?.[locKey] ?? 0) : null;
+                    const p02Loc = locKey ? Number(window.productStockByLocation?.P02?.[locKey] ?? 0) : null;
+                    const locSummary = locKey
+                        ? `<div class="text-[11px] text-slate-400 mt-1">Stock: P01 (${p01Loc}) • P02 (${p02Loc})</div>`
+                        : '';
+
                     const label = document.createElement('label');
                     label.className = 'relative flex items-start p-3 bg-slate-900 border border-slate-700 rounded-xl cursor-pointer hover:border-emerald-500 transition has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-950/30';
                     label.innerHTML = `
                     <div class="flex items-start space-x-2.5 w-full">
                         <input type="radio" name="dropoffPointRadio" value="${point.replace(/"/g, '&quot;')}"
+                            onchange="window.selectedStockLocation = resolveLocationKey(this.value); window.refreshVisibleStock();"
                             class="mt-0.5 text-emerald-600 focus:ring-emerald-500 bg-slate-900 border-slate-700">
-                        <span class="text-xs sm:text-sm font-medium text-white leading-relaxed">${point}</span>
+                        <div class="text-xs sm:text-sm font-medium text-white leading-relaxed">
+                            <div>${point}</div>
+                            ${locSummary}
+                        </div>
                     </div>`;
                     pointsList.appendChild(label);
                 });
@@ -513,6 +598,7 @@
                 addressContainer.classList.add('hidden');
                 addressInput.required = false;
                 addressInput.value = '';
+                window.refreshVisibleStock();
             } else if (fulfillmentEl && fulfillmentEl.value === 'Door Delivery') {
                 addressContainer.classList.remove('hidden');
                 dropoffContainer.classList.add('hidden');
@@ -520,6 +606,8 @@
                 citySelect.value = '';
                 pointsList.innerHTML = '';
                 pointContainer.classList.add('hidden');
+                window.selectedStockLocation = null;
+                window.refreshVisibleStock();
             }
         };
 
@@ -570,7 +658,7 @@
             </div>
             <div class="flex justify-between items-start">
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded">${prod.id}</span>
                         ${getStockBadgeHtml(prod.id)}
                     </div>
@@ -629,49 +717,41 @@
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        function applyStockBadge(elementId, stock) {
-            const badge = document.getElementById(elementId);
-            if (!badge) return;
-            if (stock <= 0) {
-                badge.textContent = "No stock";
-                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-950/70 border border-rose-700 text-rose-300";
-            } else if (stock <= 5) {
-                badge.textContent = `Low stock: ${stock} left`;
-                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-950/70 border border-amber-700 text-amber-300";
-            } else {
-                badge.textContent = `In stock: ${stock} left`;
-                badge.className = "inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-700 text-emerald-300";
-            }
-        }
-
         onSnapshot(collection(db, "inventory"), (snapshot) => {
             const nextStock = { P01: 0, P02: 0 };
+            const nextLocations = { P01: {}, P02: {} };
 
             snapshot.forEach((docSnap) => {
-                nextStock[docSnap.id] = Number(docSnap.data().stock ?? 0);
+                const data = docSnap.data() || {};
+                nextStock[docSnap.id] = Number(data.stock ?? 0);
+                nextLocations[docSnap.id] = (data.locations && typeof data.locations === 'object')
+                    ? data.locations
+                    : {};
             });
 
-            Object.entries(nextStock).forEach(([id, stock]) => {
-                window.productStock[id] = stock;
-                applyStockBadge(`stock-${id}`, stock);
-                applyStockBadge(`modal-stock-${id}`, stock);
+            window.productStock = nextStock;
+            window.productStockByLocation = nextLocations;
+            window.refreshVisibleStock();
 
-                if (typeof cart[id] === "number" && cart[id] > stock) {
-                    cart[id] = Math.max(0, stock);
-                    const qtyEl = document.getElementById(`qty-${id}`);
-                    if (qtyEl) qtyEl.innerText = cart[id];
-                    const modalQtyEl = document.getElementById(`modal-qty-${id}`);
-                    if (modalQtyEl) modalQtyEl.innerText = cart[id];
-                    window.calculateTotal();
+            const citySelect = document.getElementById('dropoffCity');
+            if (citySelect && citySelect.value && document.querySelector('input[name="dropoffPointRadio"]')) {
+                const checkedVal = document.querySelector('input[name="dropoffPointRadio"]:checked')?.value || '';
+                window.updateDropoffPoints();
+                if (checkedVal) {
+                    const targetRadio = Array.from(document.querySelectorAll('input[name="dropoffPointRadio"]'))
+                        .find(r => r.value === checkedVal);
+                    if (targetRadio) {
+                        targetRadio.checked = true;
+                        window.selectedStockLocation = resolveLocationKey(checkedVal);
+                        window.refreshVisibleStock();
+                    }
                 }
-            });
+            }
         }, (err) => {
             console.warn("Inventory snapshot error:", err);
-            ["P01", "P02"].forEach((id) => {
-                window.productStock[id] = 0;
-                applyStockBadge(`stock-${id}`, 0);
-                applyStockBadge(`modal-stock-${id}`, 0);
-            });
+            window.productStock = { P01: 0, P02: 0 };
+            window.productStockByLocation = { P01: {}, P02: {} };
+            window.refreshVisibleStock();
         });
 
         window.triggerCheckout = async function () {
@@ -689,13 +769,6 @@
                 alert('Please select at least one shuttlecock.');
                 return;
             }
-            for (const item of pricing.lineItems) {
-                const available = window.productStock?.[item.id];
-                if (typeof available === 'number' && item.qty > available) {
-                    alert(`Only ${available} tube(s) of ${item.name} left in stock. Please lower your quantity.`);
-                    return;
-                }
-            }
             if (!name || !phone || !pricing.fulfillment || !payment) {
                 document.getElementById('orderForm').reportValidity();
                 return;
@@ -709,6 +782,23 @@
                 document.getElementById('custAddress').focus();
                 return;
             }
+
+            const activeLocationKey = pricing.fulfillment === 'Dropoff Point'
+                ? resolveLocationKey(point)
+                : null;
+            window.selectedStockLocation = activeLocationKey;
+
+            for (const item of pricing.lineItems) {
+                const available = activeLocationKey
+                    ? Number(window.productStockByLocation?.[item.id]?.[activeLocationKey] ?? 0)
+                    : window.productStock?.[item.id];
+                if (typeof available === 'number' && item.qty > available) {
+                    const scope = activeLocationKey ? `${item.name} at ${activeLocationKey}` : item.name;
+                    alert(`Only ${available} tube(s) of ${scope} left in stock. Please lower your quantity.`);
+                    return;
+                }
+            }
+
             if (pricing.refCodeInput !== "" && !pricing.isRefValid) {
                 alert('Invalid referral code. Please clear it or enter a valid code.');
                 document.getElementById('refCode').focus();
@@ -726,6 +816,7 @@
                     referralCode: pricing.isRefValid ? pricing.refCodeInput : 'DIRECT',
                     fulfillment: pricing.fulfillment,
                     fulfillmentDetail: pricing.fulfillment === 'Door Delivery' ? address : `${point} (${city})`,
+                    dropoffLocationKey: activeLocationKey,
                     paymentOption: payment,
                     paymentCategory,
                     paymentMode: 'manual',
@@ -754,7 +845,7 @@
                         fulfillment_detail: orderPayload.fulfillmentDetail,
                         payment_option: payment,
                         referral_code: orderPayload.referralCode,
-                        management_url: "https://github.com/JonK05/shuttle/management.html"
+                        management_url: "https://jonk05.github.io/shuttle/management.html"
                     });
                 } catch (emailErr) {
                     console.warn("Order saved, but stakeholder email failed:", emailErr);
