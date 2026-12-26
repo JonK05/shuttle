@@ -69,6 +69,40 @@
                     class="text-xs text-slate-400 font-normal">(Tap card for details)</span></h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Product 2: P02 -->
+                <div onclick="openProductModal('P02')"
+                    class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-emerald-500 transition shadow-sm active:scale-[0.99]">
+                    <div>
+                        <div
+                            class="bg-slate-950 rounded-lg p-3 flex items-center justify-center h-40 mb-3 border border-slate-700 overflow-hidden">
+                            <img src="image/eazzy-red.png" alt="EAZZY Red" class="product-image">
+                        </div>
+                        <div class="flex justify-between items-start gap-2 mb-1">
+                            <h3 class="font-bold text-base text-white">EAZZY Red</h3>
+                            <span
+                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded shrink-0">P02</span>
+                        </div>
+                        <div class="mb-2">
+                            <span id="stock-P02"
+                                class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                                Checking stock...
+                            </span>
+                        </div>
+                        <p class="text-slate-400 text-xs line-clamp-2 mb-3">Grade A premium goose feathers offering
+                            exceptional flight stability and professional feel.</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-700/60 mt-auto">
+                        <span class="text-emerald-400 font-bold text-lg">RM118.00</span>
+                        <div onclick="event.stopPropagation()"
+                            class="flex items-center space-x-2 bg-slate-900 rounded-lg p-1 border border-slate-700">
+                            <button type="button" onclick="updateQty('P02', -1)"
+                                class="w-7 h-7 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
+                            <span id="qty-P02" class="w-6 text-center text-sm font-semibold">0</span>
+                            <button type="button" onclick="updateQty('P02', 1)"
+                                class="w-7 h-7 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
+                        </div>
+                    </div>
+                </div>
                 <!-- Product 1 -->
                 <div onclick="openProductModal('P01')"
                     class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-emerald-500 transition shadow-sm active:scale-[0.99]">
@@ -100,41 +134,6 @@
                                 class="w-7 h-7 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
                             <span id="qty-P01" class="w-6 text-center text-sm font-semibold">0</span>
                             <button type="button" onclick="updateQty('P01', 1)"
-                                class="w-7 h-7 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Product 2: P02 -->
-                <div onclick="openProductModal('P02')"
-                    class="bg-slate-800 border border-slate-700 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-emerald-500 transition shadow-sm active:scale-[0.99]">
-                    <div>
-                        <div
-                            class="bg-slate-950 rounded-lg p-3 flex items-center justify-center h-40 mb-3 border border-slate-700 overflow-hidden">
-                            <img src="image/eazzy-red.png" alt="EAZZY Red" class="product-image">
-                        </div>
-                        <div class="flex justify-between items-start gap-2 mb-1">
-                            <h3 class="font-bold text-base text-white">EAZZY Red</h3>
-                            <span
-                                class="text-xs font-semibold bg-emerald-900/60 text-emerald-300 px-2 py-0.5 rounded shrink-0">P02</span>
-                        </div>
-                        <div class="mb-2">
-                            <span id="stock-P02"
-                                class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
-                                Checking stock...
-                            </span>
-                        </div>
-                        <p class="text-slate-400 text-xs line-clamp-2 mb-3">Grade A premium goose feathers offering
-                            exceptional flight stability and professional feel.</p>
-                    </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-slate-700/60 mt-auto">
-                        <span class="text-emerald-400 font-bold text-lg">RM118.00</span>
-                        <div onclick="event.stopPropagation()"
-                            class="flex items-center space-x-2 bg-slate-900 rounded-lg p-1 border border-slate-700">
-                            <button type="button" onclick="updateQty('P02', -1)"
-                                class="w-7 h-7 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 rounded font-bold transition">-</button>
-                            <span id="qty-P02" class="w-6 text-center text-sm font-semibold">0</span>
-                            <button type="button" onclick="updateQty('P02', 1)"
                                 class="w-7 h-7 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold transition">+</button>
                         </div>
                     </div>
