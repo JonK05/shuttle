@@ -11,7 +11,9 @@ Currently building a website for a startup. Updates go here
 
 11 Nov 2026 & 18 Nov 2026: General Stakeholders' Meeting
 
-23 Dec 2026: First batch arrived
+23 Dec 2026: Arrival of the first batch of shuttlecocks
+
+26 Dec 2026: Second Stakeholders' Meeting
 
 <h1>Product Backlog:</h1>
 
