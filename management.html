@@ -30,8 +30,7 @@
             <form id="authForm" class="space-y-3 text-left">
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">Email</label>
-                    <input type="email" id="authEmail" required autocomplete="email"
-                        placeholder="name@domain.com"
+                    <input type="email" id="authEmail" required autocomplete="email" placeholder="name@domain.com"
                         class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
@@ -138,7 +137,8 @@
                     <span>📦</span>
                     <span>Live Product Stock (Synced with Storefront)</span>
                 </h2>
-                <span class="text-xs text-slate-400">Supplier bills add stock • Paid orders deduct by location • Cancelled/deleted paid orders restore</span>
+                <span class="text-xs text-slate-400">Supplier bills add stock • Paid orders deduct by location •
+                    Cancelled/deleted paid orders restore</span>
             </div>
             <div id="inventoryContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 text-xs text-slate-400">
@@ -504,7 +504,9 @@
                     };
                     if (locKey) {
                         const currentLoc = Number(locationsMap[pid]?.[locKey] ?? 0);
-                        patch[`locations.${locKey}`] = Math.max(0, currentLoc - qty);
+                        patch.locations = {
+                            [locKey]: Math.max(0, currentLoc - qty)
+                        };
                     }
                     await setDoc(doc(db, "inventory", pid), patch, { merge: true });
                 } else {
@@ -515,7 +517,9 @@
                         updatedAt: serverTimestamp()
                     };
                     if (locKey) {
-                        patch[`locations.${locKey}`] = increment(qty);
+                        patch.locations = {
+                            [locKey]: increment(qty)
+                        };
                     }
                     await setDoc(doc(db, "inventory", pid), patch, { merge: true });
                 }
