@@ -18,7 +18,7 @@ const CONFIG = {
         return {
             "ChiaSS": 5.00,
             "EricKSKoo": 5.00,
-            "UTARStaff": 2.00,
+            "KHCJon": 3.00,
             "SmashFest": 2.00
         };
     },
