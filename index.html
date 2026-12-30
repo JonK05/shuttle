@@ -491,7 +491,7 @@
 
             const fulfillmentEl = document.querySelector('input[name="custFulfillment"]:checked');
             const fulfillment = fulfillmentEl ? fulfillmentEl.value : '';
-            const deliveryFee = fulfillment === 'Door Delivery' ? 5.00 : 0;
+            const deliveryFee = fulfillment === 'Door Delivery' ? 0.00 : 0;
 
             const refCodeInput = document.getElementById('refCode').value.trim();
             const discountMap = (typeof CONFIG !== 'undefined' && CONFIG.referralDiscounts)
